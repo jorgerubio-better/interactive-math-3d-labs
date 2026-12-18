@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Polynomial Lab • VDBCreator Interactive Algebra Sandbox</title>
+  <meta name="description" content="Laboratorio interactivo de polinomios y modelo de áreas algebraicas. Factorización visual, solucionador automático y sandbox libre por VDBCreator.">
+  
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="shortcut icon" type="image/png" href="/favicon.png">
+
+  <!-- Tipografía de vanguardia -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-dark: #07090e;
+      --panel-bg: rgba(14, 20, 32, 0.75);
+      --panel-border: rgba(255, 255, 255, 0.08);
+      --accent-cyan: #06b6d4;
+      --accent-violet: #8b5cf6;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+
+      /* Paleta de fichas algebraicas */
+      --tile-x2: #6366f1;   /* x² - Indigo */
+      --tile-x:  #8b5cf6;   /* x  - Violeta */
+      --tile-1:  #f59e0b;   /* 1  - Ámbar */
+      --tile-y2: #059669;   /* y² - Esmeralda */
+      --tile-xy: #ec4899;   /* xy - Rosa */
+      --tile-y:  #14b8a6;   /* y  - Verde azulado */
+
+      --grid-unit: 32px; /* 1 unidad = 32px, x = 3 unidades (96px) */
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at 10% 15%, #131929 0%, var(--bg-dark) 80%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Top HUD Navigation Bar */
+    header.hud-nav {
+      padding: 0.85rem 1.75rem;
+      background: rgba(10, 14, 24, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet));
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      color: #fff;
+      font-size: 1.1rem;
+      box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+    }
+
+    .brand-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff 40%, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      padding: 2px 8px;
+      border-radius: 9999px;
+      letter-spacing: 0.05em;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .nav-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--panel-border);
+      padding: 6px 14px;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--accent-cyan);
+    }
+
+    .nav-btn.primary {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet));
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      box-shadow: 0 0 16px rgba(139, 92, 246, 0.35);
+    }
+
+    /* Main App Layout */
+    .app-workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 360px 1fr 340px;
+      gap: 1.25rem;
+      padding: 1.25rem;
+      height: calc(100vh - 65px);
+      overflow: hidden;
+    }
+
+    @media (max-width: 1200px) {
+      .app-workspace {
+        grid-template-columns: 320px 1fr;
+        height: auto;
+      }
+      .inspector-panel {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .app-workspace {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+    }
+
+    /* Panel Cards */
+    .card-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(20px);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
+    }
+
+    .panel-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .panel-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-content {
+      padding: 1.25rem;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* Controller Controls */
+    .ctrl-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .ctrl-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .ctrl-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ctrl-slider {
+      flex: 1;
+      accent-color: var(--accent-cyan);
+      height: 6px;
+      background: #1e293b;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .ctrl-val-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--accent-cyan);
+      background: rgba(6, 182, 212, 0.1);
+      border: 1px solid rgba(6, 182, 212, 0.25);
+      padding: 3px 8px;
+      border-radius: 6px;
+      min-width: 38px;
+      text-align: center;
+    }
+
+    /* Expression Input */
+    .poly-input-box {
+      display: flex;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      overflow: hidden;
+      transition: all 0.2s ease;
+    }
+
+    .poly-input-box:focus-within {
+      border-color: var(--accent-violet);
+      box-shadow: 0 0 12px rgba(139, 92, 246, 0.25);
+    }
+
+    .poly-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      padding: 10px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      color: #fff;
+      outline: none;
+    }
+
+    .poly-parse-btn {
+      background: rgba(139, 92, 246, 0.2);
+      border: none;
+      color: #c4b5fd;
+      padding: 0 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.2s ease;
+    }
+
+    .poly-parse-btn:hover {
+      background: var(--accent-violet);
+      color: #fff;
+    }
+
+    /* Solved Banner */
+    .solved-banner {
+      padding: 1rem;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .solved-banner.not-factor {
+      background: rgba(244, 63, 94, 0.08);
+      border-color: rgba(244, 63, 94, 0.25);
+    }
+
+    .solved-status {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .solved-status.factor { color: var(--accent-emerald); }
+    .solved-status.nofactor { color: var(--accent-rose); }
+
+    .solved-factored-expr {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.01em;
+    }
+
+    .solved-dims {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Quick Preset Buttons */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .preset-pill {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+
+    .preset-pill:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--accent-cyan);
+      transform: translateY(-1px);
+    }
+
+    .preset-pill.active {
+      background: rgba(6, 182, 212, 0.15);
+      border-color: var(--accent-cyan);
+      color: #fff;
+    }
+
+    /* Central Canvas / Board Area */
+    .board-container {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #090d16;
+      border: 1px solid var(--panel-border);
+    }
+
+    .board-toolbar {
+      padding: 0.75rem 1.25rem;
+      background: rgba(14, 20, 32, 0.8);
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .board-canvas-area {
+      flex: 1;
+      position: relative;
+      overflow: auto;
+      background-image: 
+        radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.08) 1px, transparent 0),
+        linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 32px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 480px;
+    }
+
+    #visualBoard {
+      position: relative;
+      width: 960px;
+      height: 640px;
+      background: rgba(10, 15, 26, 0.4);
+      border: 1px dashed rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+    }
+
+    /* Tiles Styling */
+    .algebra-tile {
+      position: absolute;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: #fff;
+      user-select: none;
+      cursor: grab;
+      transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .algebra-tile:hover {
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), 0 0 15px rgba(255, 255, 255, 0.2);
+      z-index: 20;
+    }
+
+    .algebra-tile.dragging {
+      cursor: grabbing;
+      opacity: 0.85;
+      transform: scale(1.04);
+      z-index: 50;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+    }
+
+    .tile-x2 {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.85), rgba(79, 70, 229, 0.85));
+      border-color: #818cf8;
+    }
+
+    .tile-x {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.85), rgba(124, 58, 237, 0.85));
+      border-color: #a78bfa;
+    }
+
+    .tile-1 {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.85), rgba(217, 119, 6, 0.85));
+      border-color: #fbbf24;
+    }
+
+    .tile-y2 {
+      background: linear-gradient(135deg, rgba(5, 150, 105, 0.85), rgba(4, 120, 87, 0.85));
+      border-color: #34d399;
+    }
+
+    .tile-xy {
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.85), rgba(219, 39, 119, 0.85));
+      border-color: #f472b6;
+    }
+
+    .tile-y {
+      background: linear-gradient(135deg, rgba(20, 184, 166, 0.85), rgba(13, 148, 136, 0.85));
+      border-color: #2dd4bf;
+    }
+
+    /* Cotas / Dimension lines on board */
+    .cota-line {
+      position: absolute;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .cota-label {
+      position: absolute;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      background: rgba(10, 14, 24, 0.9);
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 11;
+    }
+
+    /* Inspector Right Panel */
+    .stat-badge-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stat-tile {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-tile-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .stat-tile-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Action Buttons */
+    .btn-action {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--panel-border);
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+      width: 100%;
+    }
+
+    .btn-action:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--accent-cyan);
+      transform: translateY(-1px);
+    }
+
+    .btn-action.auto-solve {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(139, 92, 246, 0.2));
+      border-color: rgba(139, 92, 246, 0.4);
+      color: #c4b5fd;
+    }
+
+    .btn-action.auto-solve:hover {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet));
+      color: #fff;
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.4);
+    }
+
+    /* Palette tile dispenser */
+    .dispenser-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .dispenser-btn {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .dispenser-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: #cbd5e1;
+      transform: translateY(-2px);
+    }
+
+    .dispenser-thumb {
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* Welcome Screen Overlay (Aesthetic matching Statistics Laboratory) */
+    .welcome-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 40px 24px;
+      background: radial-gradient(circle at 50% 50%, #0d1222 0%, #04060a 100%);
+      overflow: hidden;
+      transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.5s ease;
+    }
+    .welcome-overlay.hidden-welcome {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .welcome-content-minimal {
+      max-width: 700px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 26px;
+      z-index: 10;
+      animation: fadeInUpWelcome 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeInUpWelcome {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .welcome-badge-glass {
+      padding: 8px 24px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #e2e8f0;
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .welcome-hero-title {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: 5.5rem;
+      font-weight: 400;
+      line-height: 1;
+      color: #ffffff;
+      text-shadow: 0 6px 40px rgba(0,0,0,0.9);
+      margin: 4px 0;
+    }
+    @media (max-width: 640px) {
+      .welcome-hero-title { font-size: 3.8rem; }
+    }
+    .title-purple-glow {
+      font-style: italic;
+      background: linear-gradient(135deg, #d8b4fe 0%, #c084fc 40%, #a855f7 80%, #9333ea 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: inline-block;
+      filter: drop-shadow(0 0 25px rgba(192, 132, 252, 0.45));
+    }
+    .welcome-actions {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .glass-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 42px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 600;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 14px 45px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+    .glass-pill-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      border-color: rgba(255, 255, 255, 0.55);
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 20px 50px rgba(168, 85, 247, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      color: #ffffff;
+    }
+    .glass-pill-btn.glow-pulse {
+      background: rgba(139, 92, 246, 0.25);
+      border-color: rgba(167, 139, 250, 0.5);
+    }
+    .glass-pill-btn.glow-pulse:hover {
+      background: rgba(139, 92, 246, 0.45);
+      border-color: rgba(192, 132, 252, 0.8);
+    }
+    .pill-arrow {
+      font-size: 1.2rem;
+      transition: transform 0.25s ease;
+    }
+    .glass-pill-btn:hover .pill-arrow {
+      transform: translateX(6px);
+    }
+    .welcome-footer-subtle {
+      font-size: 0.92rem;
+      color: rgba(255, 255, 255, 0.75);
+      text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Welcome Screen Overlay -->
+  <div id="welcome-screen" class="welcome-overlay">
+    <div class="welcome-content-minimal">
+      <div class="welcome-badge-glass">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span>VDBCREATOR • ALGEBRA LAB</span>
+      </div>
+      <h1 class="welcome-hero-title"><span class="title-purple-glow">Polynomials</span></h1>
+      
+      <div class="welcome-actions">
+        <button id="btn-enter-lab" class="glass-pill-btn glow-pulse">
+          <span>Enter Laboratory</span>
+          <span class="pill-arrow">➔</span>
+        </button>
+        <a href="/" class="glass-pill-btn" style="background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.15); font-size: 0.95rem;">
+          <span>← Back to Portfolio</span>
+        </a>
+      </div>
+
+      <div class="welcome-footer-subtle">
+        <span>Interactive Algebraic Sandbox & Polynomial Operations Studio</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation HUD -->
+  <header class="hud-nav">
+    <div class="brand-group">
+      <div class="brand-badge">PL</div>
+      <div>
+        <div class="brand-title">Polynomial Lab</div>
+        <div class="text-[11px] font-mono text-slate-400">VDBCREATOR INTERACTIVE ALGEBRA ENGINE</div>
+      </div>
+      <span class="brand-tag">v2.0 PRO</span>
+    </div>
+
+    <div class="nav-actions">
+      <a href="/screening/calculo" class="nav-btn" title="Sala Privada de Proyección">
+        <span>🎬 SCREENING ROOM</span>
+      </a>
+      <a href="/" class="nav-btn" title="Volver al portafolio">
+        <span>PORTAFOLIO ↗</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Layout -->
+  <main class="app-workspace">
+
+    <!-- Column 1: Polynomial Configuration & Controllers -->
+    <aside class="card-panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span>🎛️</span>
+          <span>Configurador de Polinomio</span>
+        </div>
+        <span class="font-mono text-xs text-amber-400">ax² + bx + c</span>
+      </div>
+
+      <div class="panel-content">
+
+        <!-- Expression Direct Input -->
+        <div class="ctrl-group">
+          <label class="ctrl-label">
+            <span>ENTRADA DIRECTA (EXPRESIÓN)</span>
+            <span class="text-cyan-400">Ej: 2x^2 + 5x + 3</span>
+          </label>
+          <div class="poly-input-box">
+            <input type="text" id="polyInput" class="poly-input" value="x^2 + 3x + 2" placeholder="Ej: x^2 + 5x + 6">
+            <button id="btnParsePoly" class="poly-parse-btn">CARGAR</button>
+          </div>
+        </div>
+
+        <!-- Coeficientes Interactivos (Sliders + Steppers) -->
+        <div class="ctrl-group">
+          <div class="ctrl-label">
+            <span>COEFICIENTE A (x²)</span>
+            <span id="labelA" class="ctrl-val-badge">1</span>
+          </div>
+          <div class="ctrl-slider-row">
+            <input type="range" id="sliderA" class="ctrl-slider" min="1" max="4" value="1">
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">
+            <span>COEFICIENTE B (x)</span>
+            <span id="labelB" class="ctrl-val-badge">3</span>
+          </div>
+          <div class="ctrl-slider-row">
+            <input type="range" id="sliderB" class="ctrl-slider" min="0" max="10" value="3">
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-label">
+            <span>TÉRMINO INDEPENDIENTE C (1)</span>
+            <span id="labelC" class="ctrl-val-badge">2</span>
+          </div>
+          <div class="ctrl-slider-row">
+            <input type="range" id="sliderC" class="ctrl-slider" min="0" max="12" value="2">
+          </div>
+        </div>
+
+        <!-- Banner de Diagnóstico y Factorización Matemática -->
+        <div id="solvedBanner" class="solved-banner">
+          <div id="solvedStatus" class="solved-status factor">
+            <span>●</span>
+            <span id="solvedStatusText">POLINOMIO FACTORIZABLE</span>
+          </div>
+          <div id="solvedFactoredExpr" class="solved-factored-expr">(x + 2)(x + 1)</div>
+          <div id="solvedDims" class="solved-dims">Base = x + 2 • Altura = x + 1</div>
+        </div>
+
+        <button id="btnAutoSolve" class="btn-action auto-solve">
+          <span>✨ AUTO-ARMAR & ANIMAR</span>
+        </button>
+
+        <!-- Presets Populares -->
+        <div class="ctrl-group">
+          <label class="ctrl-label">EJERCICIOS Y CASOS DESTACADOS</label>
+          <div class="presets-grid">
+            <button class="preset-pill active" onclick="app.setCoeffs(1, 3, 2)">(x + 2)(x + 1)</button>
+            <button class="preset-pill" onclick="app.setCoeffs(1, 4, 4)">Trinomio Cuadrado</button>
+            <button class="preset-pill" onclick="app.setCoeffs(2, 5, 2)">(2x + 1)(x + 2)</button>
+            <button class="preset-pill" onclick="app.setCoeffs(1, 5, 6)">(x + 3)(x + 2)</button>
+            <button class="preset-pill" onclick="app.setCoeffs(1, 2, 2)">Irreducible (Sobra 1)</button>
+            <button class="preset-pill" onclick="app.setCoeffs(2, 7, 3)">(2x + 1)(x + 3)</button>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- Column 2: Interactive Grid Workspace / Board -->
+    <section class="board-container">
+      <div class="board-toolbar">
+        <div class="flex items-center gap-3">
+          <span class="font-mono text-xs text-white/80 font-bold uppercase tracking-wider">ESPACIO DE TRABAJO ALGEBRAICO</span>
+          <span id="activePresetTag" class="text-xs font-mono text-cyan-400 bg-cyan-950/60 border border-cyan-500/30 px-2 py-0.5 rounded">
+            x² + 3x + 2
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btnRotateSelected" class="nav-btn" title="Girar ficha seleccionada 90°">
+            <span>🔄 GIRAR</span>
+          </button>
+          <button id="btnClearBoard" class="nav-btn" title="Limpiar mesa">
+            <span>🗑️ LIMPIAR</span>
+          </button>
+          <button id="btnExportCapture" class="nav-btn primary" title="Exportar imagen PNG con acotaciones">
+            <span>📷 CAPTURAR PNG</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="board-canvas-area">
+        <div id="visualBoard"></div>
+      </div>
+    </section>
+
+    <!-- Column 3: Live Inspector, Dispensador & Métricas -->
+    <aside class="card-panel inspector-panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span>📊</span>
+          <span>Analizador de Geometría</span>
+        </div>
+        <span class="font-mono text-xs text-emerald-400">EN VIVO</span>
+      </div>
+
+      <div class="panel-content">
+        
+        <!-- Dispensador Manual de Fichas -->
+        <div class="ctrl-group">
+          <label class="ctrl-label">DISPENSADOR MANUAL DE FICHAS</label>
+          <div class="dispenser-grid">
+            <button class="dispenser-btn" onclick="app.spawnTile('x2')">
+              <div class="dispenser-thumb tile-x2" style="width: 38px; height: 38px;">x²</div>
+              <span class="font-mono text-[11px] text-slate-300 mt-1">+ Ficha x²</span>
+            </button>
+
+            <button class="dispenser-btn" onclick="app.spawnTile('x_h')">
+              <div class="dispenser-thumb tile-x" style="width: 38px; height: 18px;">x</div>
+              <span class="font-mono text-[11px] text-slate-300 mt-1">+ Ficha x</span>
+            </button>
+
+            <button class="dispenser-btn" onclick="app.spawnTile('1')">
+              <div class="dispenser-thumb tile-1" style="width: 18px; height: 18px;">1</div>
+              <span class="font-mono text-[11px] text-slate-300 mt-1">+ Ficha 1</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Conteo de Fichas en Tablero -->
+        <div class="ctrl-group">
+          <label class="ctrl-label">FICHAS EN LA MESA</label>
+          <div class="stat-badge-grid">
+            <div class="stat-tile">
+              <span id="statCountX2" class="stat-tile-num text-indigo-400">1</span>
+              <span class="stat-tile-label">Fichas x²</span>
+            </div>
+            <div class="stat-tile">
+              <span id="statCountX" class="stat-tile-num text-purple-400">3</span>
+              <span class="stat-tile-label">Fichas x</span>
+            </div>
+            <div class="stat-tile">
+              <span id="statCount1" class="stat-tile-num text-amber-400">2</span>
+              <span class="stat-tile-label">Fichas 1</span>
+            </div>
+            <div class="stat-tile">
+              <span id="statTotalTiles" class="stat-tile-num text-emerald-400">6</span>
+              <span class="stat-tile-label">Total Fichas</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Diagnóstico Geométrico de Rectángulo -->
+        <div class="ctrl-group">
+          <label class="ctrl-label">ESTADO DE CIERRE GEOMÉTRICO</label>
+          <div class="p-3 rounded-lg bg-slate-900/60 border border-white/5 space-y-2">
+            <div class="flex justify-between items-center text-xs font-mono">
+              <span class="text-slate-400">¿Figura rectangular sólida?</span>
+              <span id="rectSolidBadge" class="text-emerald-400 font-bold">SÍ (SIN HUECOS)</span>
+            </div>
+            <div class="flex justify-between items-center text-xs font-mono">
+              <span class="text-slate-400">Base detectada:</span>
+              <span id="rectBaseVal" class="text-cyan-400 font-bold">x + 2</span>
+            </div>
+            <div class="flex justify-between items-center text-xs font-mono">
+              <span class="text-slate-400">Altura detectada:</span>
+              <span id="rectHeightVal" class="text-cyan-400 font-bold">x + 1</span>
+            </div>
+            <div class="flex justify-between items-center text-xs font-mono">
+              <span class="text-slate-400">Área Polinomial:</span>
+              <span id="rectAreaVal" class="text-white font-bold">x² + 3x + 2</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Explicación Didáctica -->
+        <div class="ctrl-group">
+          <label class="ctrl-label">FUNDAMENTACIÓN MATEMÁTICA</label>
+          <p id="mathExplanationText" class="text-xs text-slate-300 leading-relaxed font-light p-3 rounded-lg bg-white/[0.02] border border-white/5">
+            Las fichas forman un rectángulo continuo donde cada lado representa un factor binomio lineal. El producto de las dimensiones lineales $(x + 2)(x + 1)$ es idéntico a la suma de las áreas individuales $x² + 3x + 2$.
+          </p>
+        </div>
+
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- JavaScript POO Engine -->
+  <script>
+    /**
+     * POLYNOMIAL LAB - ARQUITECTURA ORIENTADA A OBJETOS (POO)
+     * Modelado robusto de clases:
+     * - Tile: Abstracción de una ficha física/geométrica
+     * - PolynomialSolver: Algoritmo algebraico de factorización entera
+     * - Board: Gestor de cuadrícula, arrastre y verificación de rectángulos
+     * - PolynomialLabApp: Controlador orquestador principal
+     */
+
+    const UNIT = 32; // 1 unidad = 32px
+    const X_LEN = 3;  // Variable x = 3 unidades (96px)
+
+    // Clase Ficha (Tile)
+    class Tile {
+      constructor(type, x = 0, y = 0, isRotated = false) {
+        this.id = 'tile_' + Math.random().toString(36).substring(2, 9);
+        this.type = type; // 'x2', 'x', '1'
+        this.x = x;       // Posición en unidades de cuadrícula
+        this.y = y;
+        this.isRotated = isRotated; // Para fichas x: horizontal (3x1) vs vertical (1x3)
+        this.element = null;
+      }
+
+      getDimensions() {
+        if (this.type === 'x2') return { w: X_LEN, h: X_LEN };
+        if (this.type === '1') return { w: 1, h: 1 };
+        if (this.type === 'x') {
+          return this.isRotated ? { w: 1, h: X_LEN } : { w: X_LEN, h: 1 };
+        }
+        return { w: 1, h: 1 };
+      }
+
+      render() {
+        const { w, h } = this.getDimensions();
+        const el = document.createElement('div');
+        el.id = this.id;
+        el.className = `algebra-tile tile-${this.type === 'x' ? 'x' : this.type}`;
+        el.style.width = `${w * UNIT}px`;
+        el.style.height = `${h * UNIT}px`;
+        el.style.left = `${this.x * UNIT}px`;
+        el.style.top = `${this.y * UNIT}px`;
+        el.innerText = this.type === 'x2' ? 'x²' : this.type;
+        this.element = el;
+        return el;
+      }
+
+      updatePosition(gx, gy) {
+        this.x = gx;
+        this.y = gy;
+        if (this.element) {
+          this.element.style.left = `${gx * UNIT}px`;
+          this.element.style.top = `${gy * UNIT}px`;
+        }
+      }
+
+      rotate() {
+        if (this.type !== 'x') return;
+        this.isRotated = !this.isRotated;
+        const { w, h } = this.getDimensions();
+        if (this.element) {
+          this.element.style.width = `${w * UNIT}px`;
+          this.element.style.height = `${h * UNIT}px`;
+        }
+      }
+    }
+
+    // Solucionador Algebraico de Polinomios Cuadráticos
+    class PolynomialSolver {
+      static factorQuadratic(a, b, c) {
+        // Factorización de ax² + bx + c = (m x + p)(n x + q)
+        // Donde m*n = a, p*q = c, y m*q + n*p = b
+        const factorsA = this.getDivisorPairs(a);
+        const factorsC = this.getDivisorPairs(c);
+
+        for (const [m, n] of factorsA) {
+          for (const [p, q] of factorsC) {
+            if (m * q + n * p === b) {
+              return { isFactorable: true, m, n, p, q };
+            }
+            if (m * p + n * q === b) {
+              return { isFactorable: true, m, n, p: q, q: p };
+            }
+          }
+        }
+        return { isFactorable: false };
+      }
+
+      static getDivisorPairs(num) {
+        if (num === 0) return [[1, 0]];
+        const pairs = [];
+        for (let i = 1; i <= Math.abs(num); i++) {
+          if (num % i === 0) {
+            pairs.push([i, num / i]);
+          }
+        }
+        return pairs;
+      }
+
+      static formatBinomial(coeffX, constTerm) {
+        let xPart = '';
+        if (coeffX === 1) xPart = 'x';
+        else if (coeffX > 1) xPart = `${coeffX}x`;
+
+        if (constTerm === 0) return xPart || '0';
+        if (!xPart) return `${constTerm}`;
+        return `${xPart} + ${constTerm}`;
+      }
+    }
+
+    // Tablero y Gestor de Cuadrícula
+    class Board {
+      constructor(containerId) {
+        this.container = document.getElementById(containerId);
+        this.tiles = [];
+        this.selectedTile = null;
+        this.initDragEvents();
+      }
+
+      clear() {
+        this.tiles = [];
+        this.selectedTile = null;
+        this.container.innerHTML = '';
+      }
+
+      addTile(tile) {
+        this.tiles.push(tile);
+        const el = tile.render();
+        this.attachTileEvents(tile, el);
+        this.container.appendChild(el);
+      }
+
+      attachTileEvents(tile, el) {
+        let isDragging = false;
+        let startX, startY;
+        let origLeft, origTop;
+
+        el.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          this.selectedTile = tile;
+          isDragging = true;
+          el.classList.add('dragging');
+          startX = e.clientX;
+          startY = e.clientY;
+          origLeft = parseFloat(el.style.left) || 0;
+          origTop = parseFloat(el.style.top) || 0;
+
+          const onMouseMove = (moveEvent) => {
+            if (!isDragging) return;
+            const dx = moveEvent.clientX - startX;
+            const dy = moveEvent.clientY - startY;
+            el.style.left = `${origLeft + dx}px`;
+            el.style.top = `${origTop + dy}px`;
+          };
+
+          const onMouseUp = () => {
+            if (!isDragging) return;
+            isDragging = false;
+            el.classList.remove('dragging');
+            window.removeEventListener('mousemove', onMouseMove);
+            window.removeEventListener('mouseup', onMouseUp);
+
+            // Ajustar a cuadrícula magnética (Snap to grid)
+            const rawX = parseFloat(el.style.left) || 0;
+            const rawY = parseFloat(el.style.top) || 0;
+            const gx = Math.max(0, Math.round(rawX / UNIT));
+            const gy = Math.max(0, Math.round(rawY / UNIT));
+            tile.updatePosition(gx, gy);
+            app.analyzeBoard();
+          };
+
+          window.addEventListener('mousemove', onMouseMove);
+          window.addEventListener('mouseup', onMouseUp);
+        });
+      }
+
+      initDragEvents() {
+        this.container.addEventListener('click', (e) => {
+          if (e.target === this.container) {
+            this.selectedTile = null;
+          }
+        });
+      }
+
+      checkIsRectangle() {
+        if (this.tiles.length === 0) return { isRect: false };
+
+        let minX = Infinity, minY = Infinity;
+        let maxX = -Infinity, maxY = -Infinity;
+        let totalTileArea = 0;
+
+        const occupied = new Set();
+
+        for (const t of this.tiles) {
+          const { w, h } = t.getDimensions();
+          totalTileArea += (w * h);
+
+          for (let ix = 0; ix < w; ix++) {
+            for (let iy = 0; iy < h; iy++) {
+              const key = `${t.x + ix},${t.y + iy}`;
+              if (occupied.has(key)) return { isRect: false, hasOverlap: true };
+              occupied.add(key);
+            }
+          }
+
+          minX = Math.min(minX, t.x);
+          minY = Math.min(minY, t.y);
+          maxX = Math.max(maxX, t.x + w);
+          maxY = Math.max(maxY, t.y + h);
+        }
+
+        const boundingWidth = maxX - minX;
+        const boundingHeight = maxY - minY;
+        const boundingArea = boundingWidth * boundingHeight;
+
+        // Si el área de fichas coincide exactamente con el área del rectángulo envolvente y no hay traslapes ni huecos
+        if (totalTileArea === boundingArea && occupied.size === boundingArea) {
+          return {
+            isRect: true,
+            minX, minY, maxX, maxY,
+            widthUnits: boundingWidth,
+            heightUnits: boundingHeight
+          };
+        }
+
+        return { isRect: false };
+      }
+    }
+
+    // Aplicación Orquestadora (Controller)
+    class PolynomialLabApp {
+      constructor() {
+        this.board = new Board('visualBoard');
+        this.a = 1;
+        this.b = 3;
+        this.c = 2;
+        this.initDomBindings();
+        this.updateSliders(1, 3, 2);
+        this.autoSolveAndArrange();
+      }
+
+      initDomBindings() {
+        // Sliders
+        const sliderA = document.getElementById('sliderA');
+        const sliderB = document.getElementById('sliderB');
+        const sliderC = document.getElementById('sliderC');
+
+        const onSliderChange = () => {
+          this.a = parseInt(sliderA.value);
+          this.b = parseInt(sliderB.value);
+          this.c = parseInt(sliderC.value);
+          this.syncSliderLabels();
+          this.updatePolynomialState();
+        };
+
+        sliderA.addEventListener('input', onSliderChange);
+        sliderB.addEventListener('input', onSliderChange);
+        sliderC.addEventListener('input', onSliderChange);
+
+        // Expression Parser
+        document.getElementById('btnParsePoly').addEventListener('click', () => {
+          const raw = document.getElementById('polyInput').value.trim();
+          this.parseExpression(raw);
+        });
+
+        // Toolbar Buttons
+        document.getElementById('btnRotateSelected').addEventListener('click', () => {
+          if (this.board.selectedTile) {
+            this.board.selectedTile.rotate();
+            this.analyzeBoard();
+          } else {
+            alert('Haz clic sobre una ficha de x para seleccionarla y girarla.');
+          }
+        });
+
+        document.getElementById('btnClearBoard').addEventListener('click', () => {
+          this.board.clear();
+          this.analyzeBoard();
+        });
+
+        document.getElementById('btnAutoSolve').addEventListener('click', () => {
+          this.autoSolveAndArrange();
+        });
+
+        document.getElementById('btnExportCapture').addEventListener('click', () => {
+          this.exportBoardToPng();
+        });
+      }
+
+      syncSliderLabels() {
+        document.getElementById('labelA').innerText = this.a;
+        document.getElementById('labelB').innerText = this.b;
+        document.getElementById('labelC').innerText = this.c;
+        document.getElementById('sliderA').value = this.a;
+        document.getElementById('sliderB').value = this.b;
+        document.getElementById('sliderC').value = this.c;
+      }
+
+      setCoeffs(a, b, c) {
+        this.updateSliders(a, b, c);
+        this.autoSolveAndArrange();
+      }
+
+      updateSliders(a, b, c) {
+        this.a = a;
+        this.b = b;
+        this.c = c;
+        this.syncSliderLabels();
+        this.updatePolynomialState();
+      }
+
+      parseExpression(str) {
+        // Parser simple para polinomios cuadráticos ax^2 + bx + c
+        let cleaned = str.replace(/\s+/g, '').replace(/\*/g, '');
+        let a = 0, b = 0, c = 0;
+
+        // Detectar x^2
+        const mX2 = cleaned.match(/([+-]?\d*)x\^?2/);
+        if (mX2) {
+          const val = mX2[1];
+          a = val === '' || val === '+' ? 1 : val === '-' ? -1 : parseInt(val);
+          cleaned = cleaned.replace(mX2[0], '');
+        }
+
+        // Detectar x lineal
+        const mX = cleaned.match(/([+-]?\d*)x/);
+        if (mX) {
+          const val = mX[1];
+          b = val === '' || val === '+' ? 1 : val === '-' ? -1 : parseInt(val);
+          cleaned = cleaned.replace(mX[0], '');
+        }
+
+        // Lo que sobre es c
+        if (cleaned) {
+          c = parseInt(cleaned) || 0;
+        }
+
+        if (a >= 1 && a <= 4 && b >= 0 && c >= 0) {
+          this.setCoeffs(a, b, c);
+        } else {
+          alert('Por favor introduce coeficientes enteros válidos (A entre 1 y 4, B y C positivos).');
+        }
+      }
+
+      updatePolynomialState() {
+        // Formatear polinomio
+        let polyStr = '';
+        if (this.a === 1) polyStr += 'x²';
+        else polyStr += `${this.a}x²`;
+
+        if (this.b > 0) polyStr += ` + ${this.b === 1 ? 'x' : this.b + 'x'}`;
+        if (this.c > 0) polyStr += ` + ${this.c}`;
+
+        document.getElementById('polyInput').value = polyStr;
+        document.getElementById('activePresetTag').innerText = polyStr;
+
+        // Resolver algebraicamente
+        const factorResult = PolynomialSolver.factorQuadratic(this.a, this.b, this.c);
+        const banner = document.getElementById('solvedBanner');
+        const statusText = document.getElementById('solvedStatusText');
+        const factoredExpr = document.getElementById('solvedFactoredExpr');
+        const dims = document.getElementById('solvedDims');
+        const mathExp = document.getElementById('mathExplanationText');
+
+        if (factorResult.isFactorable) {
+          banner.className = 'solved-banner';
+          statusText.className = 'solved-status factor';
+          statusText.innerHTML = '<span>●</span> POLINOMIO FACTORIZABLE';
+
+          const baseStr = PolynomialSolver.formatBinomial(factorResult.m, factorResult.p);
+          const heightStr = PolynomialSolver.formatBinomial(factorResult.n, factorResult.q);
+          factoredExpr.innerText = `(${baseStr})(${heightStr})`;
+          dims.innerText = `Base = ${baseStr} • Altura = ${heightStr}`;
+          mathExp.innerText = `El polinomio ${polyStr} es geométricamente factorizable porque sus fichas se organizan en un rectángulo perfecto de ${baseStr} por ${heightStr} sin huecos ni sobrantes.`;
+        } else {
+          banner.className = 'solved-banner not-factor';
+          statusText.className = 'solved-status nofactor';
+          statusText.innerHTML = '<span>●</span> NO FACTORIZABLE EN ENTEROS';
+          factoredExpr.innerText = 'Irreducible linealmente';
+          dims.innerText = 'No forma un rectángulo regular exacto';
+          mathExp.innerText = `El polinomio ${polyStr} no puede cerrarse como un rectángulo regular sin que queden huecos geométricos o salientes irregulares, por lo que no tiene factores lineales enteros.`;
+        }
+      }
+
+      autoSolveAndArrange() {
+        this.board.clear();
+        const factorResult = PolynomialSolver.factorQuadratic(this.a, this.b, this.c);
+
+        const startGX = 4;
+        const startGY = 3;
+
+        if (factorResult.isFactorable) {
+          const { m, n, p, q } = factorResult;
+          // Disposición estructurada:
+          // 1. Bloque de x²: m fichas de ancho por n fichas de alto
+          for (let row = 0; row < n; row++) {
+            for (let col = 0; col < m; col++) {
+              this.board.addTile(new Tile('x2', startGX + col * X_LEN, startGY + row * X_LEN));
+            }
+          }
+
+          // 2. Fichas de x superiores/laterales (p de ancho): colocadas a la derecha
+          for (let row = 0; row < n; row++) {
+            for (let col = 0; col < p; col++) {
+              // Fichas x verticales (1 ancho x X_LEN alto)
+              this.board.addTile(new Tile('x', startGX + m * X_LEN + col, startGY + row * X_LEN, true));
+            }
+          }
+
+          // 3. Fichas de x inferiores (q de alto): colocadas debajo
+          for (let row = 0; row < q; row++) {
+            for (let col = 0; col < m; col++) {
+              // Fichas x horizontales (X_LEN ancho x 1 alto)
+              this.board.addTile(new Tile('x', startGX + col * X_LEN, startGY + n * X_LEN + row, false));
+            }
+          }
+
+          // 4. Fichas 1 en la esquina inferior derecha (p * q fichas)
+          for (let row = 0; row < q; row++) {
+            for (let col = 0; col < p; col++) {
+              this.board.addTile(new Tile('1', startGX + m * X_LEN + col, startGY + n * X_LEN + row));
+            }
+          }
+        } else {
+          // Si no es factorizable, colocar fichas agrupadas mostrando el hueco o sobrante
+          let curX = startGX;
+          let curY = startGY;
+          for (let i = 0; i < this.a; i++) {
+            this.board.addTile(new Tile('x2', curX, curY));
+            curX += X_LEN;
+          }
+          curX = startGX;
+          curY += X_LEN;
+          for (let i = 0; i < this.b; i++) {
+            this.board.addTile(new Tile('x', curX, curY, false));
+            curX += X_LEN;
+            if (curX > startGX + 2 * X_LEN) {
+              curX = startGX;
+              curY += 1;
+            }
+          }
+          for (let i = 0; i < this.c; i++) {
+            this.board.addTile(new Tile('1', curX, curY));
+            curX += 1;
+          }
+        }
+
+        this.analyzeBoard();
+      }
+
+      spawnTile(type) {
+        const startX = 2;
+        const startY = 2;
+        if (type === 'x2') this.board.addTile(new Tile('x2', startX, startY));
+        else if (type === 'x_h') this.board.addTile(new Tile('x', startX, startY, false));
+        else if (type === 'x_v') this.board.addTile(new Tile('x', startX, startY, true));
+        else if (type === '1') this.board.addTile(new Tile('1', startX, startY));
+        this.analyzeBoard();
+      }
+
+      analyzeBoard() {
+        let countX2 = 0, countX = 0, count1 = 0;
+        for (const t of this.board.tiles) {
+          if (t.type === 'x2') countX2++;
+          else if (t.type === 'x') countX++;
+          else if (t.type === '1') count1++;
+        }
+
+        document.getElementById('statCountX2').innerText = countX2;
+        document.getElementById('statCountX').innerText = countX;
+        document.getElementById('statCount1').innerText = count1;
+        document.getElementById('statTotalTiles').innerText = this.board.tiles.length;
+
+        // Comprobar si forman un rectángulo sólido
+        const check = this.board.checkIsRectangle();
+        const solidBadge = document.getElementById('rectSolidBadge');
+        const baseVal = document.getElementById('rectBaseVal');
+        const heightVal = document.getElementById('rectHeightVal');
+        const areaVal = document.getElementById('rectAreaVal');
+
+        let currentPoly = '';
+        if (countX2 > 0) currentPoly += countX2 === 1 ? 'x²' : `${countX2}x²`;
+        if (countX > 0) currentPoly += (currentPoly ? ' + ' : '') + (countX === 1 ? 'x' : `${countX}x`);
+        if (count1 > 0) currentPoly += (currentPoly ? ' + ' : '') + `${count1}`;
+        areaVal.innerText = currentPoly || '0';
+
+        if (check.isRect) {
+          solidBadge.innerText = 'SÍ (RECTÁNGULO SÓLIDO)';
+          solidBadge.className = 'text-emerald-400 font-bold';
+
+          // Traducir ancho y alto en unidades a expresiones algebraicas
+          baseVal.innerText = this.unitsToPolyString(check.widthUnits);
+          heightVal.innerText = this.unitsToPolyString(check.heightUnits);
+        } else {
+          solidBadge.innerText = 'NO (HUECO / IRREGULAR)';
+          solidBadge.className = 'text-rose-400 font-bold';
+          baseVal.innerText = 'No definida';
+          heightVal.innerText = 'No definida';
+        }
+      }
+
+      unitsToPolyString(units) {
+        const xCount = Math.floor(units / X_LEN);
+        const rem = units % X_LEN;
+        let parts = [];
+        if (xCount > 0) parts.push(xCount === 1 ? 'x' : `${xCount}x`);
+        if (rem > 0) parts.push(`${rem}`);
+        return parts.join(' + ') || '0';
+      }
+
+      exportBoardToPng() {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        const W = 1100;
+        const H = 700;
+        canvas.width = W;
+        canvas.height = H;
+
+        // Fondo oscuro de alta gama
+        ctx.fillStyle = '#07090e';
+        ctx.fillRect(0, 0, W, H);
+
+        // Grid sutil
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < W; x += UNIT) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+        }
+        for (let y = 0; y < H; y += UNIT) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        }
+
+        // Header info
+        ctx.fillStyle = 'rgba(14, 20, 32, 0.85)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.beginPath();
+        ctx.roundRect(40, 30, W - 80, 80, 12);
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 20px Plus Jakarta Sans, sans-serif';
+        ctx.fillText('VDBCREATOR • POLYNOMIAL LAB & ALGEBRA SANDBOX', 65, 65);
+
+        ctx.font = '13px JetBrains Mono, monospace';
+        ctx.fillStyle = '#06b6d4';
+        const polyStr = document.getElementById('activePresetTag').innerText;
+        ctx.fillText(`Polinomio: ${polyStr} | Estado: ${document.getElementById('rectSolidBadge').innerText}`, 65, 90);
+
+        // Dibujar fichas
+        const offsetX = 80;
+        const offsetY = 160;
+
+        for (const t of this.board.tiles) {
+          const { w, h } = t.getDimensions();
+          const px = t.x * UNIT + offsetX;
+          const py = t.y * UNIT + offsetY;
+
+          if (t.type === 'x2') ctx.fillStyle = '#6366f1';
+          else if (t.type === 'x') ctx.fillStyle = '#8b5cf6';
+          else if (t.type === '1') ctx.fillStyle = '#f59e0b';
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(px, py, w * UNIT, h * UNIT, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 13px JetBrains Mono, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(t.type === 'x2' ? 'x²' : t.type, px + (w * UNIT) / 2, py + (h * UNIT) / 2);
+        }
+
+        // Descargar PNG
+        const link = document.createElement('a');
+        link.download = `PolynomialLab_${polyStr.replace(/[^a-zA-Z0-9]/g, '_')}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      }
+    }
+
+    // Inicializar aplicación
+    let app;
+    window.addEventListener('DOMContentLoaded', () => {
+      app = new PolynomialLabApp();
+
+      // Control del Welcome Screen Overlay
+      const welcomeScreen = document.getElementById('welcome-screen');
+      const btnEnterLab = document.getElementById('btn-enter-lab');
+      if (btnEnterLab && welcomeScreen) {
+        btnEnterLab.addEventListener('click', () => {
+          welcomeScreen.classList.add('hidden-welcome');
+          setTimeout(() => {
+            welcomeScreen.style.display = 'none';
+          }, 500);
+        });
+      }
+    });
+  </script>
+</body>
+</html>

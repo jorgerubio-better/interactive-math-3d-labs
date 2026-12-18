@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador Pro: Modelo de Áreas y Factorización de Polinomios</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="shortcut icon" type="image/png" href="/favicon.png">
+  <!-- Fuentes modernas de Google -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --card-bg: rgba(22, 29, 47, 0.75);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --accent-cyan: #06b6d4;
+      --accent-violet: #8b5cf6;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      
+      /* Colores temáticos de fichas algebraicas */
+      --tile-a2: #6366f1;   /* a² - Indigo */
+      --tile-b2: #059669;   /* b² - Emerald */
+      --tile-ab: #ec4899;   /* ab - Pink/Magenta */
+      --tile-a:  #8b5cf6;   /* a  - Violet */
+      --tile-b:  #14b8a6;   /* b  - Teal */
+      --tile-1:  #f59e0b;   /* 1  - Amber */
+      
+      --unit-size: 32px; /* 1 unidad = 32px, a = 3 unidades (96px), b = 2 unidades (64px) */
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: radial-gradient(circle at 15% 20%, #171b30 0%, var(--bg-dark) 85%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      padding: 1.25rem 2rem;
+      background: rgba(13, 17, 30, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-violet));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.3rem;
+      box-shadow: 0 4px 15px rgba(6, 182, 212, 0.3);
+    }
+
+    .brand-text h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(90deg, #ffffff, #cbd5e1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand-text p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 0.55rem 1.1rem;
+      border-radius: 8px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s ease;
+      border: 1px solid transparent;
+      outline: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: white;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.25);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 6px 18px rgba(14, 165, 233, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-danger {
+      background: rgba(244, 63, 94, 0.15);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+      color: #fda4af;
+    }
+
+    .btn-danger:hover {
+      background: rgba(244, 63, 94, 0.3);
+    }
+
+    main {
+      flex: 1;
+      padding: 1.5rem 2rem;
+      display: grid;
+      grid-template-columns: 320px 1fr 340px;
+      gap: 1.5rem;
+      max-width: 1700px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    @media (max-width: 1280px) {
+      main {
+        grid-template-columns: 300px 1fr;
+      }
+      .panel-analysis {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      .panel-analysis {
+        grid-column: span 1;
+      }
+    }
+
+    .panel {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 0.75rem;
+    }
+
+    .panel-title span {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Catálogo de Fichas */
+    .tiles-palette {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+
+    .tile-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      user-select: none;
+      position: relative;
+    }
+
+    .tile-card:hover {
+      background: rgba(255, 255, 255, 0.07);
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .tile-card:active {
+      transform: scale(0.97);
+    }
+
+    .tile-preview {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: white;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+    }
+
+    .tile-info {
+      text-align: center;
+    }
+
+    .tile-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .tile-dims {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Colores y tamaños de preview */
+    .prev-a2 { width: 48px; height: 48px; background: var(--tile-a2); }
+    .prev-b2 { width: 38px; height: 38px; background: var(--tile-b2); }
+    .prev-ab { width: 48px; height: 38px; background: var(--tile-ab); }
+    .prev-a  { width: 48px; height: 20px; background: var(--tile-a); }
+    .prev-b  { width: 38px; height: 20px; background: var(--tile-b); }
+    .prev-1  { width: 20px; height: 20px; background: var(--tile-1); }
+
+    /* Presets buttons */
+    .presets-container {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .preset-btn {
+      padding: 0.65rem 0.85rem;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      color: #cbd5e1;
+      font-size: 0.82rem;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .preset-btn:hover {
+      background: rgba(99, 102, 241, 0.15);
+      border-color: rgba(99, 102, 241, 0.4);
+      color: white;
+    }
+
+    .preset-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.2rem 0.5rem;
+      border-radius: 20px;
+    }
+
+    .tag-factor {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .tag-nofactor {
+      background: rgba(244, 63, 94, 0.2);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.3);
+    }
+
+    /* Área central del Canvas / Cuadrícula */
+    .workspace-area {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      position: relative;
+    }
+
+    .workspace-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 1.25rem;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .canvas-container {
+      flex: 1;
+      min-height: 520px;
+      background: #060911;
+      border-radius: 18px;
+      border: 1px solid var(--card-border);
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 2px 20px rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-image: 
+        radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.08) 1px, transparent 0);
+      background-size: 32px 32px;
+    }
+
+    #board {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 520px;
+    }
+
+    /* Elementos en el tablero */
+    .placed-tile {
+      position: absolute;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+      cursor: move;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: white;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.7);
+      transition: box-shadow 0.15s, transform 0.1s;
+      z-index: 10;
+    }
+
+    .placed-tile:hover {
+      box-shadow: 0 6px 16px rgba(255, 255, 255, 0.3);
+      z-index: 20;
+    }
+
+    .placed-tile.selected {
+      outline: 2px solid #38bdf8;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.6);
+      z-index: 30;
+    }
+
+    /* Cotas de dimensiones (Base y Altura) */
+    .dimension-guide {
+      position: absolute;
+      pointer-events: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      z-index: 40;
+    }
+
+    /* Panel de Análisis Matemático */
+    .panel-analysis {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .math-card {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .math-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .math-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #38bdf8;
+      word-break: break-all;
+    }
+
+    .status-badge {
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .status-factorizable {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
+    }
+
+    .status-not-factorizable {
+      background: rgba(244, 63, 94, 0.15);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      color: #fb7185;
+    }
+
+    .analysis-explanation {
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 0.85rem;
+      border-radius: 10px;
+      border-left: 3px solid var(--accent-cyan);
+    }
+
+    .tile-counts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+    }
+
+    .count-chip {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 0.4rem;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+    }
+
+    .count-chip span {
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    /* Modal / Tooltips */
+    .hint-box {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 8px;
+      padding: 0.65rem;
+      border: 1px dashed rgba(255, 255, 255, 0.1);
+    }
+
+    footer {
+      padding: 1rem 2rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--card-border);
+      background: rgba(10, 14, 24, 0.9);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Encabezado Pro -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">▱</div>
+      <div class="brand-text">
+        <h1>Simulador de Modelo de Áreas & Factorización</h1>
+        <p>Actividad 1 • Álgebra & Geometría Interactiva</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-secondary" id="btnRotateSelected" title="Girar ficha seleccionada 90°">
+        ↻ Rotar (R)
+      </button>
+      <button class="btn btn-danger" id="btnClearBoard" title="Eliminar todas las fichas del tablero">
+        🗑 Limpiar
+      </button>
+      <button class="btn btn-primary" id="btnExportCapture" title="Descargar captura PNG con la convención solicitada">
+        📷 Capturar PNG
+      </button>
+      <a href="/screening/calculo/" class="btn" style="background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); color: #F59E0B; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 600;" title="Ver video de sustentación en Sala Privada">
+        ▶ Ver Video
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Panel Izquierdo: Fichas y Casos Preestablecidos -->
+    <aside class="panel">
+      <div class="panel-title">
+        <span>🧩 Fichas Disponibles</span>
+      </div>
+      
+      <p style="font-size: 0.8rem; color: var(--text-muted);">
+        Haz clic en cualquier ficha para añadirla al tablero o usa las plantillas:
+      </p>
+
+      <div class="tiles-palette">
+        <!-- Ficha a^2 -->
+        <div class="tile-card" onclick="addTile('a2')">
+          <div class="tile-preview prev-a2">a²</div>
+          <div class="tile-info">
+            <div class="tile-name">Cuadrado a²</div>
+            <div class="tile-dims">a × a</div>
+          </div>
+        </div>
+
+        <!-- Ficha b^2 -->
+        <div class="tile-card" onclick="addTile('b2')">
+          <div class="tile-preview prev-b2">b²</div>
+          <div class="tile-info">
+            <div class="tile-name">Cuadrado b²</div>
+            <div class="tile-dims">b × b</div>
+          </div>
+        </div>
+
+        <!-- Ficha ab -->
+        <div class="tile-card" onclick="addTile('ab')">
+          <div class="tile-preview prev-ab">ab</div>
+          <div class="tile-info">
+            <div class="tile-name">Rectángulo ab</div>
+            <div class="tile-dims">a × b</div>
+          </div>
+        </div>
+
+        <!-- Ficha a -->
+        <div class="tile-card" onclick="addTile('a')">
+          <div class="tile-preview prev-a">a</div>
+          <div class="tile-info">
+            <div class="tile-name">Rectángulo a</div>
+            <div class="tile-dims">a × 1</div>
+          </div>
+        </div>
+
+        <!-- Ficha b -->
+        <div class="tile-card" onclick="addTile('b')">
+          <div class="tile-preview prev-b">b</div>
+          <div class="tile-info">
+            <div class="tile-name">Rectángulo b</div>
+            <div class="tile-dims">b × 1</div>
+          </div>
+        </div>
+
+        <!-- Ficha 1 -->
+        <div class="tile-card" onclick="addTile('1')">
+          <div class="tile-preview prev-1">1</div>
+          <div class="tile-info">
+            <div class="tile-name">Cuadrado 1</div>
+            <div class="tile-dims">1 × 1</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-title" style="margin-top: 0.5rem;">
+        <span>🎯 Casos de la Actividad (Paso 3)</span>
+      </div>
+
+      <div class="presets-container">
+        <button class="preset-btn" onclick="loadPreset(1)">
+          <div>
+            <strong>Rectángulo 1</strong>
+            <div style="font-size: 0.72rem; color: #94a3b8;">(a + 2)(a + 1) = a² + 3a + 2</div>
+          </div>
+          <span class="preset-tag tag-factor">Factorizable</span>
+        </button>
+
+        <button class="preset-btn" onclick="loadPreset(2)">
+          <div>
+            <strong>Rectángulo 2</strong>
+            <div style="font-size: 0.72rem; color: #94a3b8;">(a + b)(a + 1) = a² + ab + a + b</div>
+          </div>
+          <span class="preset-tag tag-factor">Factorizable</span>
+        </button>
+
+        <button class="preset-btn" onclick="loadPreset(3)">
+          <div>
+            <strong>Rectángulo 3</strong>
+            <div style="font-size: 0.72rem; color: #94a3b8;">a² + 2a + 2 (sobra 1 ficha)</div>
+          </div>
+          <span class="preset-tag tag-nofactor">No Factorizable</span>
+        </button>
+
+        <button class="preset-btn" onclick="loadPreset(4)">
+          <div>
+            <strong>Rectángulo 4</strong>
+            <div style="font-size: 0.72rem; color: #94a3b8;">ab + a + b (falta 1 para cerrar)</div>
+          </div>
+          <span class="preset-tag tag-nofactor">No Factorizable</span>
+        </button>
+      </div>
+
+      <div class="hint-box">
+        💡 <strong>Valores proporcionales:</strong><br>
+        1 unidad = 32px • b = 2 unidades (64px) • a = 3 unidades (96px). Esto garantiza coherencia geométrica estricta.
+      </div>
+    </aside>
+
+    <!-- Centro: Espacio de Trabajo / Cuadrícula -->
+    <section class="workspace-area">
+      <div class="workspace-toolbar">
+        <div class="tool-group">
+          <span style="font-size: 0.85rem; color: var(--text-muted);">Configuración:</span>
+          <label style="font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem; cursor: pointer;">
+            <input type="checkbox" id="chkSnap" checked> Auto-alinear (Snap to Grid)
+          </label>
+        </div>
+        <div class="tool-group">
+          <span id="activePresetLabel" style="font-size: 0.85rem; font-weight: 700; color: #38bdf8;">
+            Lienzo libre
+          </span>
+        </div>
+      </div>
+
+      <div class="canvas-container" id="canvasContainer">
+        <div id="board">
+          <!-- Las fichas se insertan dinámicamente aquí -->
+        </div>
+        <div id="dimBase" class="dimension-guide" style="display: none;">Base: ?</div>
+        <div id="dimHeight" class="dimension-guide" style="display: none;">Altura: ?</div>
+      </div>
+    </section>
+
+    <!-- Panel Derecho: Análisis Matemático en Tiempo Real -->
+    <aside class="panel panel-analysis">
+      <div class="panel-title">
+        <span>📊 Análisis Algebraico</span>
+        <span id="currentStatusDot" style="width: 10px; height: 10px; border-radius: 50%; background: #64748b;"></span>
+      </div>
+
+      <!-- Estado de Factorización -->
+      <div id="statusContainer" class="status-badge" style="background: rgba(255,255,255,0.05); color: #94a3b8;">
+        <span>⚪ Coloca fichas para analizar</span>
+      </div>
+
+      <!-- Polinomio del Área Total -->
+      <div class="math-card">
+        <span class="math-label">Polinomio del Área Total A</span>
+        <div class="math-value" id="valArea">0</div>
+      </div>
+
+      <!-- Base y Altura -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+        <div class="math-card">
+          <span class="math-label">Polinomio Base</span>
+          <div class="math-value" id="valBase" style="font-size: 1rem; color: #a78bfa;">—</div>
+        </div>
+        <div class="math-card">
+          <span class="math-label">Polinomio Altura</span>
+          <div class="math-value" id="valHeight" style="font-size: 1rem; color: #a78bfa;">—</div>
+        </div>
+      </div>
+
+      <!-- Explicación pedagógica -->
+      <div class="analysis-explanation" id="valExplanation">
+        Agrega fichas al tablero o selecciona uno de los 4 rectángulos predefinidos para ver el análisis geométrico y algebraico completo.
+      </div>
+
+      <!-- Conteo de Fichas -->
+      <div class="panel-title" style="margin-top: 0.25rem;">
+        <span>📦 Conteo de Fichas</span>
+      </div>
+
+      <div class="tile-counts-grid">
+        <div class="count-chip" style="border-left: 3px solid var(--tile-a2);">a²: <span id="cnt-a2">0</span></div>
+        <div class="count-chip" style="border-left: 3px solid var(--tile-b2);">b²: <span id="cnt-b2">0</span></div>
+        <div class="count-chip" style="border-left: 3px solid var(--tile-ab);">ab: <span id="cnt-ab">0</span></div>
+        <div class="count-chip" style="border-left: 3px solid var(--tile-a);">a: <span id="cnt-a">0</span></div>
+        <div class="count-chip" style="border-left: 3px solid var(--tile-b);">b: <span id="cnt-b">0</span></div>
+        <div class="count-chip" style="border-left: 3px solid var(--tile-1);">1: <span id="cnt-1">0</span></div>
+      </div>
+
+      <div class="hint-box">
+        💡 <strong>Regla del Modelo de Áreas:</strong><br>
+        Un polinomio es factorizable si y solo si sus fichas pueden ordenarse en un rectángulo <em>sólido</em>, continuo y sin huecos ni salientes, cumpliendo que:
+        <br><strong>Área = Base × Altura</strong>.
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    Simulador Desarrollado para la Actividad 1: Modelo de áreas antes de integrar • IUDigital
+  </footer>
+
+  <!-- Lógica JavaScript Pro -->
+  <script>
+    // Parámetros de escala
+    const U = 32; // 1 unidad = 32px
+    const VAL_A = 3; // 'a' equivale a 3 unidades de ancho/alto
+    const VAL_B = 2; // 'b' equivale a 2 unidades de ancho/alto
+
+    // Definición de tipos de fichas
+    // dimensions en unidades (widthUnits, heightUnits)
+    const TILE_DEFS = {
+      'a2': { name: 'a²', color: '#6366f1', w: VAL_A, h: VAL_A, label: 'a²', expr: 'a²' },
+      'b2': { name: 'b²', color: '#059669', w: VAL_B, h: VAL_B, label: 'b²', expr: 'b²' },
+      'ab': { name: 'ab', color: '#ec4899', w: VAL_A, h: VAL_B, label: 'ab', expr: 'ab' },
+      'a':  { name: 'a',  color: '#8b5cf6', w: VAL_A, h: 1,     label: 'a',  expr: 'a'  },
+      'b':  { name: 'b',  color: '#14b8a6', w: VAL_B, h: 1,     label: 'b',  expr: 'b'  },
+      '1':  { name: '1',  color: '#f59e0b', w: 1,     h: 1,     label: '1',  expr: '1'  }
+    };
+
+    let placedTiles = [];
+    let tileIdCounter = 1;
+    let selectedTileId = null;
+    let activePreset = null;
+
+    const board = document.getElementById('board');
+    const canvasContainer = document.getElementById('canvasContainer');
+
+    // Añadir ficha al tablero
+    function addTile(type, xUnits = null, yUnits = null, rotated = false) {
+      const def = TILE_DEFS[type];
+      const id = tileIdCounter++;
+
+      let w = rotated ? def.h : def.w;
+      let h = rotated ? def.w : def.h;
+
+      // Posición por defecto en el centro si no se especifica
+      if (xUnits === null || yUnits === null) {
+        const boardRect = board.getBoundingClientRect();
+        const centerX = Math.floor((boardRect.width / 2) / U) - Math.floor(w / 2);
+        const centerY = Math.floor((boardRect.height / 2) / U) - Math.floor(h / 2);
+        xUnits = Math.max(1, centerX);
+        yUnits = Math.max(1, centerY);
+      }
+
+      const tile = {
+        id,
+        type,
+        x: xUnits, // en unidades de cuadrícula
+        y: yUnits,
+        w: w,      // en unidades
+        h: h,
+        rotated: rotated
+      };
+
+      placedTiles.push(tile);
+      renderTileElement(tile);
+      selectTile(id);
+      updateAnalysis();
+      return tile;
+    }
+
+    // Renderizar elemento DOM de una ficha
+    function renderTileElement(tile) {
+      const def = TILE_DEFS[tile.type];
+      const div = document.createElement('div');
+      div.id = `tile-${tile.id}`;
+      div.className = 'placed-tile';
+      div.style.backgroundColor = def.color;
+      div.style.width = `${tile.w * U}px`;
+      div.style.height = `${tile.h * U}px`;
+      div.style.left = `${tile.x * U}px`;
+      div.style.top = `${tile.y * U}px`;
+      div.textContent = def.label;
+
+      // Eventos de selección y arrastre
+      div.addEventListener('mousedown', (e) => startDrag(e, tile.id));
+      div.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectTile(tile.id);
+      });
+
+      board.appendChild(div);
+    }
+
+    // Selección
+    function selectTile(id) {
+      selectedTileId = id;
+      document.querySelectorAll('.placed-tile').forEach(el => {
+        el.classList.toggle('selected', el.id === `tile-${id}`);
+      });
+    }
+
+    board.addEventListener('click', () => {
+      selectTile(null);
+    });
+
+    // Rotar ficha seleccionada
+    function rotateSelected() {
+      if (!selectedTileId) return;
+      const tile = placedTiles.find(t => t.id === selectedTileId);
+      if (!tile) return;
+
+      // Fichas cuadradas no cambian dimensiones
+      if (tile.w === tile.h) return;
+
+      const temp = tile.w;
+      tile.w = tile.h;
+      tile.h = temp;
+      tile.rotated = !tile.rotated;
+
+      const el = document.getElementById(`tile-${tile.id}`);
+      if (el) {
+        el.style.width = `${tile.w * U}px`;
+        el.style.height = `${tile.h * U}px`;
+      }
+      updateAnalysis();
+    }
+
+    document.getElementById('btnRotateSelected').addEventListener('click', rotateSelected);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'r' || e.key === 'R') rotateSelected();
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (selectedTileId) {
+          deleteTile(selectedTileId);
+        }
+      }
+    });
+
+    function deleteTile(id) {
+      placedTiles = placedTiles.filter(t => t.id !== id);
+      const el = document.getElementById(`tile-${id}`);
+      if (el) el.remove();
+      selectTile(null);
+      updateAnalysis();
+    }
+
+    // Lógica de Arrastre (Drag & Drop) con Snap to Grid
+    let isDragging = false;
+    let dragTileId = null;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let tileOrigX = 0;
+    let tileOrigY = 0;
+
+    function startDrag(e, id) {
+      isDragging = true;
+      dragTileId = id;
+      selectTile(id);
+      const tile = placedTiles.find(t => t.id === id);
+      tileOrigX = tile.x;
+      tileOrigY = tile.y;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+
+      document.addEventListener('mousemove', onDrag);
+      document.addEventListener('mouseup', endDrag);
+      e.preventDefault();
+    }
+
+    function onDrag(e) {
+      if (!isDragging) return;
+      const tile = placedTiles.find(t => t.id === dragTileId);
+      if (!tile) return;
+
+      const deltaX = e.clientX - dragStartX;
+      const deltaY = e.clientY - dragStartY;
+
+      let newX = tileOrigX + deltaX / U;
+      let newY = tileOrigY + deltaY / U;
+
+      const snap = document.getElementById('chkSnap').checked;
+      if (snap) {
+        newX = Math.round(newX);
+        newY = Math.round(newY);
+      }
+
+      newX = Math.max(0, newX);
+      newY = Math.max(0, newY);
+
+      tile.x = newX;
+      tile.y = newY;
+
+      const el = document.getElementById(`tile-${tile.id}`);
+      if (el) {
+        el.style.left = `${newX * U}px`;
+        el.style.top = `${newY * U}px`;
+      }
+
+      updateAnalysis();
+    }
+
+    function endDrag() {
+      if (!isDragging) return;
+      isDragging = false;
+      document.removeEventListener('mousemove', onDrag);
+      document.removeEventListener('mouseup', endDrag);
+      updateAnalysis();
+    }
+
+    // Limpiar Tablero
+    function clearBoard() {
+      placedTiles = [];
+      board.innerHTML = '';
+      selectedTileId = null;
+      activePreset = null;
+      document.getElementById('activePresetLabel').textContent = 'Lienzo libre';
+      updateAnalysis();
+    }
+    document.getElementById('btnClearBoard').addEventListener('click', clearBoard);
+
+    // ==========================================
+    // Carga de Presets (Los 4 casos de la guía)
+    // ==========================================
+    function loadPreset(num) {
+      clearBoard();
+      activePreset = num;
+      const label = document.getElementById('activePresetLabel');
+
+      // Centrado relativo
+      const startX = 6;
+      const startY = 4;
+
+      if (num === 1) {
+        // Caso 1: Factorizable: (a + 2)(a + 1) = a² + 3a + 2
+        // Altura = a + 1 (VAL_A + 1 = 4 unidades), Base = a + 2 (VAL_A + 2 = 5 unidades)
+        label.textContent = 'Rectángulo 1 (Factorizable): (a + 2)(a + 1)';
+        
+        // Fila 1: a² (alto a, ancho a) + 2 fichas a verticales (alto a, ancho 1 c/u)
+        addTile('a2', startX, startY);
+        addTile('a', startX + VAL_A, startY, true); // rotada: w=1, h=VAL_A
+        addTile('a', startX + VAL_A + 1, startY, true); // rotada: w=1, h=VAL_A
+
+        // Fila 2: 1 ficha a horizontal (alto 1, ancho a) + 2 fichas de 1 (alto 1, ancho 1)
+        addTile('a', startX, startY + VAL_A, false); // horizontal: w=VAL_A, h=1
+        addTile('1', startX + VAL_A, startY + VAL_A);
+        addTile('1', startX + VAL_A + 1, startY + VAL_A);
+      } 
+      else if (num === 2) {
+        // Caso 2: Factorizable: (a + b)(a + 1) = a² + ab + a + b
+        // Base = a + b (VAL_A + VAL_B = 5 unidades), Altura = a + 1 (VAL_A + 1 = 4 unidades)
+        label.textContent = 'Rectángulo 2 (Factorizable): (a + b)(a + 1)';
+
+        // Fila 1: a² (alto a, ancho a) + ab (alto a, ancho b)
+        addTile('a2', startX, startY);
+        addTile('ab', startX + VAL_A, startY, false); // w=VAL_B, h=VAL_A si rotada o w=b, h=a
+        // Ojo con ab: w=VAL_A, h=VAL_B originalmente. Queremos w=VAL_B, h=VAL_A -> rotada!
+        // Corregir ficha ab para que mida ancho b y alto a:
+        const tAb = placedTiles[placedTiles.length - 1];
+        tAb.w = VAL_B;
+        tAb.h = VAL_A;
+        const elAb = document.getElementById(`tile-${tAb.id}`);
+        elAb.style.width = `${VAL_B * U}px`;
+        elAb.style.height = `${VAL_A * U}px`;
+
+        // Fila 2: a (ancho a, alto 1) + b (ancho b, alto 1)
+        addTile('a', startX, startY + VAL_A, false); // w=VAL_A, h=1
+        addTile('b', startX + VAL_A, startY + VAL_A, false); // w=VAL_B, h=1
+      }
+      else if (num === 3) {
+        // Caso 3: No Factorizable: a² + 2a + 2 (intentando armar rectángulo, sobra 1 ficha o queda con saliente)
+        label.textContent = 'Rectángulo 3 (No Factorizable): a² + 2a + 2';
+
+        addTile('a2', startX, startY);
+        addTile('a', startX + VAL_A, startY, true); // rotada vertical
+        addTile('a', startX, startY + VAL_A, false); // horizontal
+        addTile('1', startX + VAL_A, startY + VAL_A);
+        // Ficha sobrante colocada al lado generando saliente
+        addTile('1', startX + VAL_A + 1, startY + VAL_A);
+      }
+      else if (num === 4) {
+        // Caso 4: No Factorizable: ab + a + b (le falta exactamente una ficha de 1 para cerrar un rectángulo)
+        label.textContent = 'Rectángulo 4 (No Factorizable): ab + a + b';
+
+        addTile('ab', startX, startY, true); // w=VAL_B, h=VAL_A
+        addTile('a', startX + VAL_B, startY, true); // vertical al lado de ab
+        addTile('b', startX, startY + VAL_A, false); // horizontal debajo de ab
+        // Nótese que queda un hueco de 1x1 en (startX + VAL_B, startY + VAL_A)
+      }
+
+      selectTile(null);
+      updateAnalysis();
+    }
+
+    // ==========================================
+    // Motor de Análisis Matemático y Geométrico
+    // ==========================================
+    function updateAnalysis() {
+      // 1. Conteo de Fichas
+      const counts = { a2: 0, b2: 0, ab: 0, a: 0, b: 0, 1: 0 };
+      placedTiles.forEach(t => {
+        counts[t.type]++;
+      });
+
+      for (let k in counts) {
+        document.getElementById(`cnt-${k}`).textContent = counts[k];
+      }
+
+      // Si no hay fichas
+      if (placedTiles.length === 0) {
+        document.getElementById('valArea').textContent = '0';
+        document.getElementById('valBase').textContent = '—';
+        document.getElementById('valHeight').textContent = '—';
+        document.getElementById('statusContainer').className = 'status-badge';
+        document.getElementById('statusContainer').innerHTML = '<span>⚪ Coloca fichas para analizar</span>';
+        document.getElementById('valExplanation').textContent = 'Agrega fichas al tablero o selecciona una plantilla para iniciar el análisis.';
+        document.getElementById('dimBase').style.display = 'none';
+        document.getElementById('dimHeight').style.display = 'none';
+        document.getElementById('currentStatusDot').style.background = '#64748b';
+        return;
+      }
+
+      // 2. Construir Polinomio de Área Simplificado
+      const terms = [];
+      if (counts.a2 > 0) terms.push(counts.a2 === 1 ? 'a²' : `${counts.a2}a²`);
+      if (counts.b2 > 0) terms.push(counts.b2 === 1 ? 'b²' : `${counts.b2}b²`);
+      if (counts.ab > 0) terms.push(counts.ab === 1 ? 'ab' : `${counts.ab}ab`);
+      if (counts.a > 0) terms.push(counts.a === 1 ? 'a' : `${counts.a}a`);
+      if (counts.b > 0) terms.push(counts.b === 1 ? 'b' : `${counts.b}b`);
+      if (counts['1'] > 0) terms.push(`${counts['1']}`);
+
+      const areaPoly = terms.join(' + ') || '0';
+      document.getElementById('valArea').textContent = areaPoly;
+
+      // 3. Análisis Geométrico en Cuadrícula Discreta
+      // Determinamos el bounding box
+      let minX = Infinity, maxX = -Infinity;
+      let minY = Infinity, maxY = -Infinity;
+
+      placedTiles.forEach(t => {
+        if (t.x < minX) minX = t.x;
+        if (t.x + t.w > maxX) maxX = t.x + t.w;
+        if (t.y < minY) minY = t.y;
+        if (t.y + t.h > maxY) maxY = t.y + t.h;
+      });
+
+      const totalW = maxX - minX;
+      const totalH = maxY - minY;
+      const expectedUnits = totalW * totalH;
+
+      // Mapear cada unidad 1x1 ocupada
+      const occupied = new Set();
+      let hasOverlap = false;
+
+      placedTiles.forEach(t => {
+        for (let gx = t.x; gx < t.x + t.w; gx++) {
+          for (let gy = t.y; gy < t.y + t.h; gy++) {
+            const key = `${Math.round(gx)},${Math.round(gy)}`;
+            if (occupied.has(key)) {
+              hasOverlap = true;
+            }
+            occupied.add(key);
+          }
+        }
+      });
+
+      const actualUnits = occupied.size;
+      const isPerfectRect = (!hasOverlap && actualUnits === expectedUnits && actualUnits > 0);
+
+      // Guías visuales en pantalla de base y altura
+      const dimBase = document.getElementById('dimBase');
+      const dimHeight = document.getElementById('dimHeight');
+
+      if (isPerfectRect) {
+        // Deducir dimensiones algebraicas de la base y altura
+        const baseExpr = unitsToAlgebraic(totalW);
+        const heightExpr = unitsToAlgebraic(totalH);
+
+        document.getElementById('valBase').textContent = baseExpr;
+        document.getElementById('valHeight').textContent = heightExpr;
+
+        document.getElementById('statusContainer').className = 'status-badge status-factorizable';
+        document.getElementById('statusContainer').innerHTML = '<span>✅ ¡Es Factorizable!</span>';
+        document.getElementById('currentStatusDot').style.background = '#10b981';
+
+        document.getElementById('valExplanation').innerHTML = 
+          `<strong>Conclusión:</strong> El conjunto de fichas forma un rectángulo continuo y sin huecos de dimensiones <strong>(${baseExpr}) × (${heightExpr})</strong>.<br>Por lo tanto: <code>${areaPoly} = (${baseExpr})(${heightExpr})</code>.`;
+
+        // Mostrar cotas
+        dimBase.style.display = 'flex';
+        dimBase.style.left = `${minX * U + (totalW * U)/2 - 50}px`;
+        dimBase.style.top = `${(maxY * U) + 12}px`;
+        dimBase.textContent = `Base: ${baseExpr}`;
+
+        dimHeight.style.display = 'flex';
+        dimHeight.style.left = `${(minX * U) - 110}px`;
+        dimHeight.style.top = `${minY * U + (totalH * U)/2 - 14}px`;
+        dimHeight.textContent = `Altura: ${heightExpr}`;
+      } else {
+        // No es rectángulo continuo
+        document.getElementById('valBase').textContent = 'No definida';
+        document.getElementById('valHeight').textContent = 'No definida';
+
+        document.getElementById('statusContainer').className = 'status-badge status-not-factorizable';
+        document.getElementById('statusContainer').innerHTML = '<span>❌ No es Factorizable</span>';
+        document.getElementById('currentStatusDot').style.background = '#f43f5e';
+
+        let cause = '';
+        if (hasOverlap) {
+          cause = 'Las fichas se encuentran superpuestas.';
+        } else if (actualUnits < expectedUnits) {
+          const missing = expectedUnits - actualUnits;
+          cause = `La figura no es un rectángulo cerrado; presenta <strong>${missing} hueco(s) o esquinas faltantes</strong> (no se puede expresar como producto homogéneo de dos factores lineales).`;
+        } else {
+          cause = 'La configuración posee salientes irregulares que impiden definir una base y altura únicas.';
+        }
+
+        document.getElementById('valExplanation').innerHTML = 
+          `<strong>Conclusión:</strong> El polinomio <code>${areaPoly}</code> <strong>no es factorizable</strong> mediante el modelo geométrico de áreas, ya que ${cause}`;
+
+        dimBase.style.display = 'none';
+        dimHeight.style.display = 'none';
+      }
+    }
+
+    // Convertir unidades a expresión algebraica (con a=3, b=2, 1=1)
+    function unitsToAlgebraic(units) {
+      // Probar combinaciones lineales: units = k_a * 3 + k_b * 2 + k_1 * 1
+      // Buscamos la descomposición más canónica
+      for (let ka = 2; ka >= 0; ka--) {
+        for (let kb = 2; kb >= 0; kb--) {
+          const rem = units - (ka * VAL_A + kb * VAL_B);
+          if (rem >= 0) {
+            const parts = [];
+            if (ka === 1) parts.push('a');
+            else if (ka > 1) parts.push(`${ka}a`);
+
+            if (kb === 1) parts.push('b');
+            else if (kb > 1) parts.push(`${kb}b`);
+
+            if (rem > 0) parts.push(`${rem}`);
+
+            if (parts.length > 0) return parts.join(' + ');
+          }
+        }
+      }
+      return `${units}`;
+    }
+
+    // ==========================================
+    // Captura de Pantalla PNG Automática
+    // Convención: Rectangulo1.png ... Rectangulo4.png
+    // ==========================================
+    document.getElementById('btnExportCapture').addEventListener('click', () => {
+      // Dibujar en un canvas HTML5 para exportar a PNG nativamente sin librerías externas
+      const exportCanvas = document.createElement('canvas');
+      const ctx = exportCanvas.getContext('2d');
+
+      const width = 1100;
+      const height = 650;
+      exportCanvas.width = width;
+      exportCanvas.height = height;
+
+      // Fondo oscuro elegante
+      ctx.fillStyle = '#0a0e1a';
+      ctx.fillRect(0, 0, width, height);
+
+      // Rejilla sutil de fondo
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < width; x += 32) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+      for (let y = 0; y < height; y += 32) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+
+      // Dibujar tarjetas de información superior
+      ctx.fillStyle = '#161d2f';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+      ctx.beginPath();
+      ctx.roundRect(40, 25, width - 80, 80, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      const areaText = document.getElementById('valArea').textContent;
+      const baseText = document.getElementById('valBase').textContent;
+      const heightText = document.getElementById('valHeight').textContent;
+      const isFactor = document.getElementById('statusContainer').classList.contains('status-factorizable');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px Outfit, sans-serif';
+      const titleName = activePreset ? `Rectángulo ${activePreset}` : 'Rectángulo en Simulación';
+      ctx.fillText(titleName, 60, 58);
+
+      ctx.font = '14px JetBrains Mono, monospace';
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText(`Área: ${areaText}`, 60, 85);
+
+      ctx.fillStyle = '#a78bfa';
+      ctx.fillText(`Base: ${baseText}   |   Altura: ${heightText}`, 360, 85);
+
+      // Badge Estado
+      ctx.fillStyle = isFactor ? 'rgba(16, 185, 129, 0.25)' : 'rgba(244, 63, 94, 0.25)';
+      ctx.strokeStyle = isFactor ? '#10b981' : '#f43f5e';
+      ctx.beginPath();
+      ctx.roundRect(width - 290, 42, 230, 42, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isFactor ? '#34d399' : '#fda4af';
+      ctx.font = 'bold 15px Outfit, sans-serif';
+      ctx.fillText(isFactor ? '✔ FACTORIZABLE' : '✖ NO FACTORIZABLE', width - 265, 68);
+
+      // Centrar fichas en el canvas exportado
+      if (placedTiles.length > 0) {
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        placedTiles.forEach(t => {
+          if (t.x < minX) minX = t.x;
+          if (t.x + t.w > maxX) maxX = t.x + t.w;
+          if (t.y < minY) minY = t.y;
+          if (t.y + t.h > maxY) maxY = t.y + t.h;
+        });
+
+        const rectW = (maxX - minX) * U;
+        const rectH = (maxY - minY) * U;
+        const offsetX = (width - rectW) / 2 - (minX * U);
+        const offsetY = 140 + (height - 180 - rectH) / 2 - (minY * U);
+
+        placedTiles.forEach(t => {
+          const def = TILE_DEFS[t.type];
+          const px = t.x * U + offsetX;
+          const py = t.y * U + offsetY;
+          const pw = t.w * U;
+          const ph = t.h * U;
+
+          // Sombra de ficha
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.4)';
+          ctx.shadowBlur = 10;
+          ctx.shadowOffsetY = 4;
+
+          ctx.fillStyle = def.color;
+          ctx.beginPath();
+          ctx.roundRect(px, py, pw, ph, 4);
+          ctx.fill();
+
+          ctx.shadowColor = 'transparent';
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // Etiqueta
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 16px JetBrains Mono, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(def.label, px + pw / 2, py + ph / 2);
+        });
+
+        // Dibujar acotaciones si es factorizable
+        if (isFactor) {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.fillStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.font = 'bold 15px JetBrains Mono, monospace';
+
+          // Cota inferior (Base)
+          const bY = maxY * U + offsetY + 25;
+          ctx.beginPath();
+          ctx.moveTo(minX * U + offsetX, bY);
+          ctx.lineTo(maxX * U + offsetX, bY);
+          ctx.stroke();
+          ctx.fillText(`Base = ${baseText}`, (minX + maxX) * U / 2 + offsetX, bY + 20);
+
+          // Cota izquierda (Altura)
+          const aX = minX * U + offsetX - 25;
+          ctx.beginPath();
+          ctx.moveTo(aX, minY * U + offsetY);
+          ctx.lineTo(aX, maxY * U + offsetY);
+          ctx.stroke();
+          ctx.fillText(`Altura = ${heightText}`, aX - 10, (minY + maxY) * U / 2 + offsetY);
+        }
+      }
+
+      // Descargar archivo
+      const fileName = activePreset ? `Rectangulo${activePreset}.png` : 'RectanguloPersonalizado.png';
+      const link = document.createElement('a');
+      link.download = fileName;
+      link.href = exportCanvas.toDataURL('image/png');
+      link.click();
+    });
+
+    // Iniciar con el Rectángulo 1 por defecto
+    window.addEventListener('DOMContentLoaded', () => {
+      loadPreset(1);
+    });
+  </script>
+</body>
+</html>

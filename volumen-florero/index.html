@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Simulación 3D: Sólido de Revolución · Volumen del Florero</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #070A10;
+      --panel: rgba(15, 21, 34, 0.88);
+      --border: rgba(255, 255, 255, 0.09);
+      --amber: #F59E0B;
+      --cyan: #06B6D4;
+      --emerald: #10B981;
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+      --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 20% 20%, #0F172A 0%, #070A10 70%);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .app {
+      max-width: 1320px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      backdrop-filter: blur(12px);
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    header p {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      margin-top: 3px;
+    }
+
+    .pill-badge {
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      color: var(--cyan);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 1024px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .viewport-3d {
+      position: relative;
+      width: 100%;
+      height: 500px;
+      background: radial-gradient(circle at center, #0D1422 0%, #05070C 100%);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: grab;
+    }
+    .viewport-3d:active { cursor: grabbing; }
+
+    .hud-overlay {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 5;
+    }
+
+    .hud-tag {
+      background: rgba(7, 10, 16, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .hud-tag strong { color: var(--amber); }
+
+    .hud-hint {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      background: rgba(7, 10, 16, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-label {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .btn-seg {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .btn-seg button {
+      background: rgba(255, 255, 255, 0.03);
+      border: none;
+      color: var(--muted);
+      padding: 6px 12px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .btn-seg button:hover { color: #fff; background: rgba(255, 255, 255, 0.07); }
+    .btn-seg button.active { background: var(--amber); color: #000; font-weight: 700; }
+
+    .n-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .n-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .n-btn.active { background: var(--cyan); color: #000; border-color: var(--cyan); font-weight: 700; }
+
+    .metric-box {
+      padding: 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border);
+    }
+
+    .metric-title {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .metric-val {
+      font-family: var(--mono);
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--amber);
+      margin-top: 4px;
+    }
+
+    .metric-sub {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .mini-box {
+      padding: 11px 12px;
+      border-radius: 9px;
+      background: rgba(6, 182, 212, 0.07);
+      border: 1px solid rgba(6, 182, 212, 0.25);
+    }
+    .mini-box.casero {
+      background: rgba(16, 185, 129, 0.07);
+      border-color: rgba(16, 185, 129, 0.25);
+    }
+    .mini-box .lbl {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+    .mini-box .val {
+      font-family: var(--mono);
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+
+    .profile-2d {
+      width: 100%;
+      height: 165px;
+      background: #06090E;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+    }
+    th, td {
+      padding: 6px 8px;
+      text-align: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    th {
+      color: var(--muted);
+      font-size: 0.68rem;
+      text-transform: uppercase;
+    }
+
+    .check-row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .check-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    input[type="checkbox"] { accent-color: var(--cyan); }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <div>
+      <h1>Sólido de Revolución 3D · Volumen Exterior del Florero</h1>
+      <p>CÁLCULO INTEGRAL · ACTIVIDAD 3 · MODELO DE DISCOS Y SECCIONES TRANSVERSALES</p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <div class="pill-badge">ESTUDIANTE: JORGE ALEJANDRO RUBIO · h = 16 cm</div>
+      <a href="/screening/volumen-florero/" style="display: inline-flex; align-items: center; gap: 7px; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); color: #F59E0B; padding: 6px 14px; border-radius: 999px; font-family: var(--mono); font-size: 0.75rem; font-weight: 700; text-decoration: none; transition: 0.15s;" onmouseover="this.style.background='#F59E0B';this.style.color='#000'" onmouseout="this.style.background='rgba(245, 158, 11, 0.14)';this.style.color='#F59E0B'">
+        ▶ VER VIDEO DE SUSTENTACIÓN
+      </a>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Left Column: 3D Viewport & Controls -->
+    <div class="card">
+      <div class="viewport-3d" id="viewport3d">
+        <div class="hud-overlay">
+          <div class="hud-tag">MODELO: <strong>SÓLIDO DE REVOLUCIÓN (DISCOS)</strong></div>
+          <div class="hud-tag" id="hudSliceInfo">n = 8 discos · Δh = 2.00 cm · Izquierda</div>
+        </div>
+        <div class="hud-hint">🖱️ Arrastra para rotar 360° · Rueda para Zoom</div>
+      </div>
+
+      <div class="controls">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Extremo:</span>
+          <div class="btn-seg">
+            <button class="active" data-method="left">Izquierda</button>
+            <button data-method="right">Derecha</button>
+            <button data-method="mid">Punto Medio</button>
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <span class="ctrl-label">Discos (n):</span>
+          <button class="n-btn" data-n="4">4</button>
+          <button class="n-btn active" data-n="8">8 (Tabla)</button>
+          <button class="n-btn" data-n="16">16</button>
+          <button class="n-btn" data-n="32">32</button>
+          <button class="n-btn" data-n="64">64</button>
+          <button class="n-btn" data-n="200">200</button>
+        </div>
+
+        <div class="ctrl-group">
+          <input type="range" id="sliderN" min="4" max="200" value="8" style="width: 110px; accent-color: var(--cyan);">
+          <span id="nValText" style="font-family: var(--mono); font-size: 0.82rem; font-weight: 700; min-width: 28px;">8</span>
+        </div>
+      </div>
+
+      <div class="check-row">
+        <label><input type="checkbox" id="chkSolid" checked> Mostrar envolvente continua (Integral)</label>
+        <label><input type="checkbox" id="chkDisks" checked> Mostrar discos de Riemann</label>
+        <label><input type="checkbox" id="chkWire" checked> Mostrar anillos medidos (9 alturas)</label>
+        <label><input type="checkbox" id="chkSpin" checked> Rotación automática</label>
+      </div>
+    </div>
+
+    <!-- Right Column: Metrics, 2D Profile & Table -->
+    <div class="card">
+      <div class="metric-box">
+        <div class="metric-title">Volumen por Discos (Suma de Riemann)</div>
+        <div class="metric-val" id="valRiemann">724.47 <span style="font-size: 0.95rem; color: var(--muted); font-weight: 400;">cm³</span></div>
+        <div class="metric-sub" id="valDiff">Diferencia vs Integral: +28.92 cm³ (+4.16%)</div>
+      </div>
+
+      <div class="compare-grid">
+        <div class="mini-box">
+          <div class="lbl">Integral Definida ∫A(h)dh</div>
+          <div class="val" style="color: var(--cyan);">695.55 cm³</div>
+        </div>
+        <div class="mini-box casero">
+          <div class="lbl">Cálculo Casero (Cilindro)</div>
+          <div class="val" style="color: var(--emerald);">733.39 cm³</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="metric-title" style="margin-bottom: 6px;">Perfil Longitudinal r(h) vs Discos (2D)</div>
+        <canvas class="profile-2d" id="profileCanvas"></canvas>
+      </div>
+
+      <div style="overflow-x: auto;">
+        <div class="metric-title" style="margin-bottom: 6px;">Mediciones Físicas del Florero (h = 16 cm)</div>
+        <table>
+          <thead>
+            <tr>
+              <th>h (cm)</th>
+              <th>C (cm)</th>
+              <th>r (cm)</th>
+              <th>A(h) (cm²)</th>
+            </tr>
+          </thead>
+          <tbody id="dataTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 9 measured heights and circumferences of the vase
+  const data = [
+    { h: 0,  C: 24.0 },
+    { h: 2,  C: 27.0 },
+    { h: 4,  C: 27.5 },
+    { h: 6,  C: 26.5 },
+    { h: 8,  C: 24.0 },
+    { h: 10, C: 22.5 },
+    { h: 12, C: 20.0 },
+    { h: 14, C: 17.5 },
+    { h: 16, C: 15.0 }
+  ].map(p => {
+    const r = p.C / (2 * Math.PI);
+    const A = Math.PI * r * r;
+    return { ...p, r, A };
+  });
+
+  // Piecewise linear radius r(h)
+  function getRadius(h) {
+    if (h <= 0) return data[0].r;
+    if (h >= 16) return data[data.length - 1].r;
+    for (let i = 0; i < data.length - 1; i++) {
+      const p0 = data[i], p1 = data[i + 1];
+      if (h >= p0.h && h <= p1.h) {
+        return p0.r + (p1.r - p0.r) * ((h - p0.h) / (p1.h - p0.h));
+      }
+    }
+    return 0;
+  }
+
+  function getArea(h) {
+    const r = getRadius(h);
+    return Math.PI * r * r;
+  }
+
+  const INTEGRAL_EXACT = 695.55;
+  let state = {
+    n: 8,
+    method: 'left',
+    showSolid: true,
+    showDisks: true,
+    showWire: true,
+    autoSpin: true
+  };
+
+  // Fill measurements table
+  const tbody = document.getElementById('dataTbody');
+  data.forEach(p => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${p.h}</td><td>${p.C.toFixed(1)}</td><td>${p.r.toFixed(2)}</td><td>${p.A.toFixed(2)}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  // --- THREE.JS 3D SCENE SETUP ---
+  const container = document.getElementById('viewport3d');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.appendChild(renderer.domElement);
+
+  // Lights
+  const ambient = new THREE.AmbientLight(0xffffff, 0.65);
+  scene.add(ambient);
+  const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.9);
+  dirLight1.position.set(12, 18, 14);
+  scene.add(dirLight1);
+  const dirLight2 = new THREE.DirectionalLight(0x06B6D4, 0.45);
+  dirLight2.position.set(-14, 6, -10);
+  scene.add(dirLight2);
+
+  // Root Group centered vertically (vase goes from y = -8 to y = +8)
+  const rootGroup = new THREE.Group();
+  scene.add(rootGroup);
+
+  // Grid & Central Axis
+  const gridHelper = new THREE.GridHelper(18, 18, 0x334155, 0x1E293B);
+  gridHelper.position.y = -8;
+  rootGroup.add(gridHelper);
+
+  const axisGeo = new THREE.CylinderGeometry(0.04, 0.04, 18.5, 12);
+  const axisMat = new THREE.MeshBasicMaterial({ color: 0x94A3B8, transparent: true, opacity: 0.5 });
+  const axisMesh = new THREE.Mesh(axisGeo, axisMat);
+  axisMesh.position.y = 0.5;
+  rootGroup.add(axisMesh);
+
+  // 1. Continuous Solid of Revolution (LatheGeometry)
+  const lathePoints = data.map(p => new THREE.Vector2(p.r, p.h - 8));
+  const latheGeo = new THREE.LatheGeometry(lathePoints, 48);
+  const latheMat = new THREE.MeshPhongMaterial({
+    color: 0xE2E8F0,
+    transparent: true,
+    opacity: 0.22,
+    side: THREE.DoubleSide,
+    shininess: 80,
+    depthWrite: false
+  });
+  const solidMesh = new THREE.Mesh(latheGeo, latheMat);
+  rootGroup.add(solidMesh);
+
+  // 2. Measured Rings (Wireframe circles at the 9 positions)
+  const ringsGroup = new THREE.Group();
+  data.forEach(p => {
+    const ringGeo = new THREE.TorusGeometry(p.r, 0.045, 8, 48);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x10B981 });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = p.h - 8;
+    ringsGroup.add(ring);
+  });
+  rootGroup.add(ringsGroup);
+
+  // 3. Dynamic Riemann Disks Group
+  const disksGroup = new THREE.Group();
+  rootGroup.add(disksGroup);
+
+  function rebuildDisks() {
+    while (disksGroup.children.length > 0) {
+      const child = disksGroup.children[0];
+      child.geometry.dispose();
+      child.material.dispose();
+      disksGroup.remove(child);
+    }
+
+    const n = state.n;
+    const dh = 16.0 / n;
+    let totalVol = 0;
+
+    const diskColor = state.method === 'left' ? 0xF59E0B : (state.method === 'right' ? 0x06B6D4 : 0x10B981);
+
+    for (let i = 0; i < n; i++) {
+      const h0 = i * dh;
+      const h1 = (i + 1) * dh;
+      const sampleH = state.method === 'left' ? h0 : (state.method === 'right' ? h1 : (h0 + h1) / 2);
+      const r = getRadius(sampleH);
+      const area = Math.PI * r * r;
+      totalVol += area * dh;
+
+      const cylGeo = new THREE.CylinderGeometry(r, r, dh * 0.96, 36);
+      const cylMat = new THREE.MeshPhongMaterial({
+        color: diskColor,
+        transparent: true,
+        opacity: n > 50 ? 0.55 : 0.42,
+        shininess: 50
+      });
+      const cyl = new THREE.Mesh(cylGeo, cylMat);
+      cyl.position.y = (h0 + dh / 2) - 8;
+
+      if (n <= 40) {
+        const edges = new THREE.EdgesGeometry(cylGeo);
+        const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.25 }));
+        cyl.add(line);
+      }
+
+      disksGroup.add(cyl);
+    }
+
+    // Update UI Metrics
+    document.getElementById('valRiemann').innerHTML = `${totalVol.toFixed(2)} <span style="font-size: 0.95rem; color: var(--muted); font-weight: 400;">cm³</span>`;
+    const diff = totalVol - INTEGRAL_EXACT;
+    const pct = (diff / INTEGRAL_EXACT) * 100;
+    const sign = diff >= 0 ? '+' : '';
+    document.getElementById('valDiff').textContent = `Diferencia vs Integral: ${sign}${diff.toFixed(2)} cm³ (${sign}${pct.toFixed(2)}%)`;
+
+    const methodName = state.method === 'left' ? 'Izquierda' : (state.method === 'right' ? 'Derecha' : 'Punto Medio');
+    document.getElementById('hudSliceInfo').textContent = `n = ${n} discos · Δh = ${dh.toFixed(2)} cm · ${methodName}`;
+    document.getElementById('nValText').textContent = n;
+
+    draw2DProfile();
+  }
+
+  // --- 2D PROFILE CHART ---
+  const pCanvas = document.getElementById('profileCanvas');
+  const pCtx = pCanvas.getContext('2d');
+
+  function draw2DProfile() {
+    pCanvas.width = pCanvas.clientWidth * window.devicePixelRatio;
+    pCanvas.height = pCanvas.clientHeight * window.devicePixelRatio;
+    const w = pCanvas.width, h = pCanvas.height;
+    pCtx.clearRect(0, 0, w, h);
+
+    const padL = 36 * window.devicePixelRatio;
+    const padR = 16 * window.devicePixelRatio;
+    const padT = 14 * window.devicePixelRatio;
+    const padB = 24 * window.devicePixelRatio;
+
+    const plotW = w - padL - padR;
+    const plotH = h - padT - padB;
+
+    const toX = (hv) => padL + (hv / 16.0) * plotW;
+    const toY = (rv) => h - padB - (rv / 5.0) * plotH;
+
+    // Draw Riemann rectangles in 2D
+    const n = state.n;
+    const dh = 16.0 / n;
+    for (let i = 0; i < n; i++) {
+      const h0 = i * dh;
+      const h1 = (i + 1) * dh;
+      const sh = state.method === 'left' ? h0 : (state.method === 'right' ? h1 : (h0 + h1) / 2);
+      const r = getRadius(sh);
+
+      const x0 = toX(h0), x1 = toX(h1);
+      const yTop = toY(r), yBot = toY(0);
+
+      pCtx.fillStyle = state.method === 'left' ? 'rgba(245,158,11,0.28)' : (state.method === 'right' ? 'rgba(6,182,212,0.28)' : 'rgba(16,185,129,0.28)');
+      pCtx.fillRect(x0, yTop, x1 - x0, yBot - yTop);
+      if (n <= 40) {
+        pCtx.strokeStyle = 'rgba(255,255,255,0.35)';
+        pCtx.lineWidth = 1;
+        pCtx.strokeRect(x0, yTop, x1 - x0, yBot - yTop);
+      }
+    }
+
+    // Draw piecewise curve r(h)
+    pCtx.beginPath();
+    data.forEach((p, idx) => {
+      if (idx === 0) pCtx.moveTo(toX(p.h), toY(p.r));
+      else pCtx.lineTo(toX(p.h), toY(p.r));
+    });
+    pCtx.strokeStyle = '#10B981';
+    pCtx.lineWidth = 2.5 * window.devicePixelRatio;
+    pCtx.stroke();
+
+    // Points
+    data.forEach(p => {
+      pCtx.fillStyle = '#EF4444';
+      pCtx.beginPath();
+      pCtx.arc(toX(p.h), toY(p.r), 3.5 * window.devicePixelRatio, 0, Math.PI * 2);
+      pCtx.fill();
+    });
+
+    // Axes Labels
+    pCtx.fillStyle = '#94A3B8';
+    pCtx.font = `${9 * window.devicePixelRatio}px monospace`;
+    pCtx.fillText('h=0', toX(0), h - 6 * window.devicePixelRatio);
+    pCtx.fillText('h=8', toX(8) - 8, h - 6 * window.devicePixelRatio);
+    pCtx.fillText('h=16 cm', toX(16) - 36 * window.devicePixelRatio, h - 6 * window.devicePixelRatio);
+    pCtx.fillText('r(cm)', 4 * window.devicePixelRatio, padT + 6);
+  }
+
+  // --- ORBIT CAMERA CONTROLS ---
+  let camTheta = 0.6;
+  let camPhi = 1.2;
+  let camDist = 26;
+  let isDragging = false;
+  let prevX = 0, prevY = 0;
+
+  function updateCamera() {
+    camera.position.x = camDist * Math.sin(camPhi) * Math.sin(camTheta);
+    camera.position.y = camDist * Math.cos(camPhi);
+    camera.position.z = camDist * Math.sin(camPhi) * Math.cos(camTheta);
+    camera.lookAt(0, 0, 0);
+  }
+  updateCamera();
+
+  container.addEventListener('pointerdown', e => {
+    isDragging = true;
+    prevX = e.clientX;
+    prevY = e.clientY;
+  });
+  window.addEventListener('pointerup', () => isDragging = false);
+  window.addEventListener('pointermove', e => {
+    if (!isDragging) return;
+    const dx = e.clientX - prevX;
+    const dy = e.clientY - prevY;
+    prevX = e.clientX;
+    prevY = e.clientY;
+    camTheta -= dx * 0.008;
+    camPhi = Math.max(0.2, Math.min(Math.PI - 0.2, camPhi - dy * 0.008));
+    updateCamera();
+  });
+  container.addEventListener('wheel', e => {
+    e.preventDefault();
+    camDist = Math.max(12, Math.min(45, camDist + e.deltaY * 0.015));
+    updateCamera();
+  }, { passive: false });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    draw2DProfile();
+  });
+
+  // UI Listeners
+  document.querySelectorAll('.btn-seg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.btn-seg button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.method = btn.dataset.method;
+      rebuildDisks();
+    });
+  });
+
+  document.querySelectorAll('.n-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.n-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.n = parseInt(btn.dataset.n);
+      document.getElementById('sliderN').value = state.n;
+      rebuildDisks();
+    });
+  });
+
+  document.getElementById('sliderN').addEventListener('input', e => {
+    state.n = parseInt(e.target.value);
+    document.querySelectorAll('.n-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.n) === state.n));
+    rebuildDisks();
+  });
+
+  document.getElementById('chkSolid').addEventListener('change', e => solidMesh.visible = e.target.checked);
+  document.getElementById('chkDisks').addEventListener('change', e => disksGroup.visible = e.target.checked);
+  document.getElementById('chkWire').addEventListener('change', e => ringsGroup.visible = e.target.checked);
+  document.getElementById('chkSpin').addEventListener('change', e => state.autoSpin = e.target.checked);
+
+  // Animation Loop
+  function animate() {
+    requestAnimationFrame(animate);
+    if (state.autoSpin && !isDragging) {
+      rootGroup.rotation.y += 0.004;
+    }
+    renderer.render(scene, camera);
+  }
+
+  rebuildDisks();
+  animate();
+</script>
+</body>
+</html>

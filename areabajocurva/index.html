@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulación: Estimación del Área Bajo la Curva · Actividad 2</title>
+  <style>
+    :root {
+      --bg: #0B0F17;
+      --card-bg: rgba(18, 24, 38, 0.85);
+      --border: rgba(255, 255, 255, 0.08);
+      --accent: #F59E0B;
+      --cyan: #06B6D4;
+      --green: #10B981;
+      --text: #F1F5F9;
+      --text-muted: #94A3B8;
+      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .container {
+      max-width: 1200px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      backdrop-filter: blur(12px);
+    }
+
+    .header-title h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.5px;
+    }
+
+    .header-title p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-family: var(--font-mono);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: var(--accent);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 20px;
+    }
+
+    @media (max-width: 980px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .canvas-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      backdrop-filter: blur(12px);
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      height: 480px;
+      background: #06090E;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .controls-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .control-label {
+      font-size: 0.8rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .btn-group {
+      display: inline-flex;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .btn-toggle {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      border: none;
+      padding: 7px 14px;
+      font-size: 0.8rem;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-toggle:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-toggle.active {
+      background: var(--accent);
+      color: #000;
+      font-weight: 700;
+    }
+
+    .preset-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .preset-btn.active {
+      background: var(--cyan);
+      color: #000;
+      border-color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .info-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      backdrop-filter: blur(12px);
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .metric-value {
+      font-size: 2.2rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      color: var(--accent);
+      line-height: 1.1;
+    }
+
+    .metric-unit {
+      font-size: 1rem;
+      color: var(--text-muted);
+      font-weight: 400;
+      margin-left: 4px;
+    }
+
+    .metric-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      font-family: var(--font-mono);
+    }
+
+    .reference-box {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(6, 182, 212, 0.08);
+      border: 1px solid rgba(6, 182, 212, 0.25);
+    }
+
+    .ref-title {
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      color: var(--cyan);
+      font-weight: 600;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .ref-val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: #fff;
+    }
+
+    .table-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      backdrop-filter: blur(12px);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      margin-top: 10px;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    tr.current-row td {
+      background: rgba(245, 158, 11, 0.08);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .diff-badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--green);
+      font-size: 0.75rem;
+    }
+
+    .points-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .point-item {
+      padding: 6px 8px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 6px;
+      color: var(--text-muted);
+    }
+
+    .point-item strong {
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-title">
+      <h1>Estimación del Área Bajo la Curva (Sumas de Riemann)</h1>
+      <p>CÁLCULO INTEGRAL · IU DIGITAL DE ANTIOQUIA · ACTIVIDAD 2</p>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <div class="badge">
+        <span>●</span> ESTUDIANTE: JORGE ALEJANDRO RUBIO
+      </div>
+      <a href="/screening/areabajocurva/" style="display: inline-flex; align-items: center; gap: 7px; background: rgba(6, 182, 212, 0.14); border: 1px solid rgba(6, 182, 212, 0.45); color: #06B6D4; padding: 6px 14px; border-radius: 999px; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700; text-decoration: none; transition: 0.15s;" onmouseover="this.style.background='#06B6D4';this.style.color='#000'" onmouseout="this.style.background='rgba(6, 182, 212, 0.14)';this.style.color='#06B6D4'">
+        ▶ VER VIDEO DE SUSTENTACIÓN
+      </a>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <div class="canvas-card">
+      <div class="canvas-container" id="canvasBox">
+        <canvas id="mountainCanvas"></canvas>
+      </div>
+
+      <div class="controls-strip">
+        <div class="control-group">
+          <span class="control-label">Extremo:</span>
+          <div class="btn-group">
+            <button class="btn-toggle active" id="btnLeft">Izquierda</button>
+            <button class="btn-toggle" id="btnRight">Derecha</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Rectángulos (n):</span>
+          <div style="display: flex; gap: 6px;">
+            <button class="preset-btn active" data-n="3">3</button>
+            <button class="preset-btn" data-n="6">6</button>
+            <button class="preset-btn" data-n="12">12</button>
+            <button class="preset-btn" data-n="24">24</button>
+            <button class="preset-btn" data-n="60">60</button>
+            <button class="preset-btn" data-n="600">Máx (600)</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <input type="range" id="sliderN" min="3" max="600" value="3" style="width: 110px; accent-color: var(--accent);">
+          <span id="labelNVal" style="font-family: var(--font-mono); font-size: 0.85rem; font-weight: 700; width: 32px;">3</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="info-card">
+        <div class="card-title">Área Estimada por Rectángulos</div>
+        <div class="metric-value" id="currentArea">48.00<span class="metric-unit">cm²</span></div>
+        <div class="metric-sub" id="currentMeta">n = 3 · Ancho Δx = 4.00 cm · Izquierda</div>
+
+        <div class="reference-box">
+          <div class="ref-title">Aproximación de Referencia (Integral)</div>
+          <div class="ref-val">69.50 <span style="font-size: 0.8rem; font-weight: 400; color: #94A3B8;">cm²</span></div>
+          <div style="font-size: 0.72rem; color: #94A3B8; margin-top: 4px; font-family: var(--font-mono);">
+            Método: Punto Medio con n = 600 rectángulos sobre el modelo lineal a trozos.
+          </div>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <div class="card-title">Mediciones Físicas (7 Puntos)</div>
+        <div class="points-list">
+          <div class="point-item">x = 0 cm: <strong>3.0 cm</strong></div>
+          <div class="point-item">x = 2 cm: <strong>7.0 cm</strong></div>
+          <div class="point-item">x = 4 cm: <strong>4.0 cm</strong></div>
+          <div class="point-item">x = 6 cm: <strong>8.5 cm</strong></div>
+          <div class="point-item">x = 8 cm: <strong>5.0 cm</strong></div>
+          <div class="point-item">x = 10 cm: <strong>7.5 cm</strong></div>
+          <div class="point-item" style="grid-column: span 2;">x = 12 cm: <strong>2.5 cm</strong> (Fin)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="card-title">Tabla Comparativa de Estimaciones de Área (cm²)</div>
+    <table>
+      <thead>
+        <tr>
+          <th>N° Rectángulos (n)</th>
+          <th>Ancho (Δx)</th>
+          <th>Área Izquierda (cm²)</th>
+          <th>Área Derecha (cm²)</th>
+          <th>Diferencia Absoluta |Izquierda - Derecha|</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const points = [
+    { x: 0, y: 3.0 },
+    { x: 2, y: 7.0 },
+    { x: 4, y: 4.0 },
+    { x: 6, y: 8.5 },
+    { x: 8, y: 5.0 },
+    { x: 10, y: 7.5 },
+    { x: 12, y: 2.5 }
+  ];
+
+  function f(x) {
+    if (x <= 0) return points[0].y;
+    if (x >= 12) return points[points.length - 1].y;
+    for (let i = 0; i < points.length - 1; i++) {
+      const p0 = points[i];
+      const p1 = points[i + 1];
+      if (x >= p0.x && x <= p1.x) {
+        return p0.y + (p1.y - p0.y) * ((x - p0.x) / (p1.x - p0.x));
+      }
+    }
+    return 0;
+  }
+
+  const testRows = [3, 6, 12, 24, 60, 600];
+
+  function calculateSums(n) {
+    const dx = 12.0 / n;
+    let leftSum = 0;
+    let rightSum = 0;
+    for (let i = 0; i < n; i++) {
+      const xLeft = i * dx;
+      const xRight = (i + 1) * dx;
+      leftSum += f(xLeft) * dx;
+      rightSum += f(xRight) * dx;
+    }
+    return {
+      n,
+      dx,
+      left: leftSum,
+      right: rightSum,
+      diff: Math.abs(leftSum - rightSum)
+    };
+  }
+
+  let currentN = 3;
+  let currentMethod = 'left';
+
+  const canvas = document.getElementById('mountainCanvas');
+  const ctx = canvas.getContext('2d');
+  const canvasBox = document.getElementById('canvasBox');
+
+  function resizeCanvas() {
+    canvas.width = canvasBox.clientWidth * window.devicePixelRatio;
+    canvas.height = canvasBox.clientHeight * window.devicePixelRatio;
+    render();
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function render() {
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const marginL = 70 * window.devicePixelRatio;
+    const marginR = 40 * window.devicePixelRatio;
+    const marginT = 50 * window.devicePixelRatio;
+    const marginB = 60 * window.devicePixelRatio;
+
+    const plotW = w - marginL - marginR;
+    const plotH = h - marginT - marginB;
+
+    const scaleX = plotW / 12.0;
+    const scaleY = plotH / 10.0;
+
+    const toPx = (x) => marginL + x * scaleX;
+    const toPy = (y) => h - marginB - y * scaleY;
+
+    // Grid
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+    for (let x = 0; x <= 12; x += 2) {
+      ctx.beginPath();
+      ctx.moveTo(toPx(x), toPy(0));
+      ctx.lineTo(toPx(x), toPy(10));
+      ctx.stroke();
+    }
+    for (let y = 0; y <= 10; y += 2) {
+      ctx.beginPath();
+      ctx.moveTo(toPx(0), toPy(y));
+      ctx.lineTo(toPx(12), toPy(y));
+      ctx.stroke();
+    }
+
+    // Rectangles
+    const n = currentN;
+    const dx = 12.0 / n;
+    let sumArea = 0;
+
+    for (let i = 0; i < n; i++) {
+      const x0 = i * dx;
+      const x1 = (i + 1) * dx;
+      const sampleX = (currentMethod === 'left') ? x0 : x1;
+      const height = f(sampleX);
+      const rectArea = height * dx;
+      sumArea += rectArea;
+
+      const px0 = toPx(x0);
+      const px1 = toPx(x1);
+      const pyTop = toPy(height);
+      const pyBase = toPy(0);
+      const rectW = px1 - px0;
+      const rectH = pyBase - pyTop;
+
+      ctx.fillStyle = currentMethod === 'left' ? 'rgba(245, 158, 11, 0.22)' : 'rgba(6, 182, 212, 0.22)';
+      ctx.fillRect(px0, pyTop, rectW, rectH);
+
+      ctx.strokeStyle = currentMethod === 'left' ? 'rgba(245, 158, 11, 0.75)' : 'rgba(6, 182, 212, 0.75)';
+      ctx.lineWidth = n > 100 ? 0.5 : 1.5;
+      ctx.strokeRect(px0, pyTop, rectW, rectH);
+
+      if (n <= 24) {
+        const dotPx = toPx(sampleX);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(dotPx, pyTop, 3.5 * window.devicePixelRatio, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Mountain Fill
+    ctx.beginPath();
+    ctx.moveTo(toPx(0), toPy(0));
+    for (let i = 0; i < points.length; i++) {
+      ctx.lineTo(toPx(points[i].x), toPy(points[i].y));
+    }
+    ctx.lineTo(toPx(12), toPy(0));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+    ctx.fill();
+
+    // Mountain Line
+    ctx.beginPath();
+    ctx.moveTo(toPx(points[0].x), toPy(points[0].y));
+    for (let i = 1; i < points.length; i++) {
+      ctx.lineTo(toPx(points[i].x), toPy(points[i].y));
+    }
+    ctx.strokeStyle = '#10B981';
+    ctx.lineWidth = 3 * window.devicePixelRatio;
+    ctx.stroke();
+
+    // 7 Points
+    for (let i = 0; i < points.length; i++) {
+      const px = toPx(points[i].x);
+      const py = toPy(points[i].y);
+
+      ctx.fillStyle = '#EF4444';
+      ctx.beginPath();
+      ctx.arc(px, py, 5.5 * window.devicePixelRatio, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.5 * window.devicePixelRatio;
+      ctx.stroke();
+
+      ctx.fillStyle = '#F1F5F9';
+      ctx.font = `${11 * window.devicePixelRatio}px JetBrains Mono, monospace`;
+      ctx.textAlign = 'center';
+      const labelY = (points[i].y > 7.5) ? py - 12 * window.devicePixelRatio : py - 10 * window.devicePixelRatio;
+      ctx.fillText(`(${points[i].x}, ${points[i].y})`, px, labelY);
+    }
+
+    // Axes
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 2 * window.devicePixelRatio;
+    ctx.beginPath();
+    ctx.moveTo(toPx(0), toPy(0));
+    ctx.lineTo(toPx(12) + 20 * window.devicePixelRatio, toPy(0));
+    ctx.moveTo(toPx(0), toPy(0));
+    ctx.lineTo(toPx(0), toPy(10) - 20 * window.devicePixelRatio);
+    ctx.stroke();
+
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = `${10 * window.devicePixelRatio}px JetBrains Mono, monospace`;
+    ctx.textAlign = 'center';
+    for (let x = 0; x <= 12; x += 2) {
+      ctx.fillText(`${x}`, toPx(x), toPy(0) + 18 * window.devicePixelRatio);
+    }
+    ctx.textAlign = 'right';
+    for (let y = 0; y <= 10; y += 2) {
+      ctx.fillText(`${y}`, toPx(0) - 8 * window.devicePixelRatio, toPy(y) + 4 * window.devicePixelRatio);
+    }
+
+    ctx.fillStyle = '#F59E0B';
+    ctx.font = `bold ${11 * window.devicePixelRatio}px JetBrains Mono, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Posición horizontal x (cm)', marginL + plotW / 2, h - 14 * window.devicePixelRatio);
+
+    ctx.save();
+    ctx.translate(20 * window.devicePixelRatio, marginT + plotH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Altura y (cm)', 0, 0);
+    ctx.restore();
+
+    document.getElementById('currentArea').innerHTML = `${sumArea.toFixed(2)}<span class="metric-unit">cm²</span>`;
+    const methodSpanish = currentMethod === 'left' ? 'Izquierda' : 'Derecha';
+    document.getElementById('currentMeta').textContent = `n = ${n} · Ancho Δx = ${dx.toFixed(2)} cm · ${methodSpanish}`;
+    document.getElementById('labelNVal').textContent = n;
+
+    highlightCurrentTableRow(n);
+  }
+
+  function populateTable() {
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+
+    testRows.forEach(n => {
+      const res = calculateSums(n);
+      const tr = document.createElement('tr');
+      tr.id = `row-n-${n}`;
+      tr.innerHTML = `
+        <td><strong>${n === 600 ? 'Máximo (600)' : n}</strong></td>
+        <td>${res.dx.toFixed(2)} cm</td>
+        <td>${res.left.toFixed(2)}</td>
+        <td>${res.right.toFixed(2)}</td>
+        <td><span class="diff-badge">${res.diff.toFixed(2)} cm²</span></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function highlightCurrentTableRow(n) {
+    document.querySelectorAll('#tableBody tr').forEach(tr => tr.classList.remove('current-row'));
+    const matched = document.getElementById(`row-n-${n}`);
+    if (matched) matched.classList.add('current-row');
+  }
+
+  document.getElementById('btnLeft').addEventListener('click', () => {
+    currentMethod = 'left';
+    document.getElementById('btnLeft').classList.add('active');
+    document.getElementById('btnRight').classList.remove('active');
+    render();
+  });
+
+  document.getElementById('btnRight').addEventListener('click', () => {
+    currentMethod = 'right';
+    document.getElementById('btnRight').classList.add('active');
+    document.getElementById('btnLeft').classList.remove('active');
+    render();
+  });
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentN = parseInt(btn.dataset.n);
+      document.getElementById('sliderN').value = currentN;
+      render();
+    });
+  });
+
+  document.getElementById('sliderN').addEventListener('input', (e) => {
+    currentN = parseInt(e.target.value);
+    document.querySelectorAll('.preset-btn').forEach(b => {
+      b.classList.toggle('active', parseInt(b.dataset.n) === currentN);
+    });
+    render();
+  });
+
+  populateTable();
+  setTimeout(resizeCanvas, 50);
+</script>
+
+</body>
+</html>
