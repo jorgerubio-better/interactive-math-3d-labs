@@ -9,7 +9,7 @@
   <!-- Fuentes modernas de Google -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-dark: #090d16;
@@ -41,7 +41,7 @@
     }
 
     body {
-      font-family: 'Outfit', sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       background: radial-gradient(circle at 15% 20%, #171b30 0%, var(--bg-dark) 85%);
       color: var(--text-main);
       min-height: 100vh;
@@ -107,7 +107,7 @@
     .btn {
       padding: 0.55rem 1.1rem;
       border-radius: 8px;
-      font-family: 'Outfit', sans-serif;
+      font-family: 'Plus Jakarta Sans', sans-serif;
       font-size: 0.85rem;
       font-weight: 600;
       cursor: pointer;
@@ -540,22 +540,23 @@
       <div class="brand-icon">▱</div>
       <div class="brand-text">
         <h1>Simulador de Modelo de Áreas & Factorización</h1>
-        <p>Actividad 1 • Álgebra & Geometría Interactiva</p>
+        <p>VDBCreator Math Labs • Álgebra & Geometría Interactiva</p>
       </div>
     </div>
-    <div class="header-actions">
+    <div class="header-actions" style="flex-wrap:wrap;gap:6px;">
+      <a href="/polynomial-lab" class="btn btn-secondary" style="text-decoration:none;">01 · Polynomials</a>
+      <a href="/areabajocurva" class="btn btn-secondary" style="text-decoration:none;">03 · Riemann</a>
+      <a href="/volumen-florero" class="btn btn-secondary" style="text-decoration:none;">04 · Volumen 3D</a>
       <button class="btn btn-secondary" id="btnRotateSelected" title="Girar ficha seleccionada 90°">
         ↻ Rotar (R)
       </button>
       <button class="btn btn-danger" id="btnClearBoard" title="Eliminar todas las fichas del tablero">
         🗑 Limpiar
       </button>
-      <button class="btn btn-primary" id="btnExportCapture" title="Descargar captura PNG con la convención solicitada">
+      <button class="btn btn-primary" id="btnExportCapture" title="Descargar captura PNG">
         📷 Capturar PNG
       </button>
-      <a href="/screening/calculo/" class="btn" style="background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); color: #F59E0B; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 600;" title="Ver video de sustentación en Sala Privada">
-        ▶ Ver Video
-      </a>
+      <a href="/" class="btn btn-secondary" style="text-decoration:none;">Portafolio ↗</a>
     </div>
   </header>
 
@@ -1241,7 +1242,7 @@
       const isFactor = document.getElementById('statusContainer').classList.contains('status-factorizable');
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 20px Outfit, sans-serif';
+      ctx.font = 'bold 20px "Plus Jakarta Sans", sans-serif';
       const titleName = activePreset ? `Rectángulo ${activePreset}` : 'Rectángulo en Simulación';
       ctx.fillText(titleName, 60, 58);
 
@@ -1261,7 +1262,7 @@
       ctx.stroke();
 
       ctx.fillStyle = isFactor ? '#34d399' : '#fda4af';
-      ctx.font = 'bold 15px Outfit, sans-serif';
+      ctx.font = 'bold 15px "Plus Jakarta Sans", sans-serif';
       ctx.fillText(isFactor ? '✔ FACTORIZABLE' : '✖ NO FACTORIZABLE', width - 265, 68);
 
       // Centrar fichas en el canvas exportado
